@@ -38,7 +38,6 @@ import 'package:flutter_soaring_forecast/soaring/tasks/bloc/task_bloc.dart';
 import 'package:flutter_soaring_forecast/soaring/tasks/ui/task_detail.dart';
 import 'package:flutter_soaring_forecast/soaring/tasks/ui/task_list.dart';
 import 'package:flutter_soaring_forecast/soaring/turnpoints/bloc/turnpoint_bloc.dart';
-import 'package:flutter_soaring_forecast/soaring/turnpoints/ui/see_you_import.dart';
 import 'package:flutter_soaring_forecast/soaring/turnpoints/ui/turnpoint_edit_view.dart';
 import 'package:flutter_soaring_forecast/soaring/turnpoints/ui/turnpoint_overhead_view.dart';
 import 'package:flutter_soaring_forecast/soaring/turnpoints/ui/turnpoints_list.dart';
@@ -226,15 +225,6 @@ class SoaringForecastApp extends StatelessWidget {
       return CustomMaterialPageRoute(
         builder: (context) {
           return TurnpointListRouteBuilder();
-        },
-        settings: settings,
-      );
-    }
-
-    if (settings.name == TurnpointFileImportRouteBuilder.routeName) {
-      return CustomMaterialPageRoute(
-        builder: (context) {
-          return TurnpointFileImportRouteBuilder();
         },
         settings: settings,
       );
@@ -495,10 +485,10 @@ class TurnpointListRouteBuilder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider<TurnpointBloc>(
-      create: (BuildContext context) =>
-          TurnpointBloc(repository: RepositoryProvider.of<Repository>(context)),
-      child: TurnpointsList(),
-    );
+       create: (BuildContext context) =>
+           TurnpointBloc(repository: RepositoryProvider.of<Repository>(context)),
+       child: TurnpointsList(),
+     );
   }
 }
 
@@ -518,20 +508,7 @@ class TurnpointsForTaskRouteBuilder extends StatelessWidget {
   }
 }
 
-class TurnpointFileImportRouteBuilder extends StatelessWidget {
-  static const routeName = '/turnpointImport';
 
-  TurnpointFileImportRouteBuilder();
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider<TurnpointBloc>(
-      create: (BuildContext context) =>
-          TurnpointBloc(repository: RepositoryProvider.of<Repository>(context)),
-      child: SeeYouImportScreen(),
-    );
-  }
-}
 
 class TurnpointViewRouteBuilder extends StatelessWidget {
   static const routeName = '/ViewTurnpoint';

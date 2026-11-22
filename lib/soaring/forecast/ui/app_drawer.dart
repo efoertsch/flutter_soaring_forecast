@@ -138,9 +138,11 @@ class _AppDrawerWidgetState extends State<AppDrawerWidget> {
           ),
           ListTile(
               title: Text(DrawerLiterals.TURNPOINTS),
-              onTap: () {
-                Navigator.popAndPushNamed(
+              onTap: () async {
+                await Navigator.pushNamed(
                     context, TurnpointListRouteBuilder.routeName);
+                _sendEvent(DisplayTurnpointsIfNecessaryEvent());
+                Navigator.pop(context);
               }),
           ListTile(
             title: Text(DrawerLiterals.SETTINGS),

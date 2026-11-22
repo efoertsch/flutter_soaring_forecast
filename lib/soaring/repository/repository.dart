@@ -42,11 +42,13 @@ import 'package:flutter_soaring_forecast/soaring/repository/rasp/gliders.dart';
 import 'package:flutter_soaring_forecast/soaring/repository/usgs/national_map.dart';
 import 'package:flutter_soaring_forecast/soaring/turnpoints/cup/cup_styles.dart';
 import 'package:flutter_soaring_forecast/soaring/turnpoints/turnpoint_utils.dart';
+import 'package:flutter_soaring_forecast/soaring/turnpoints/turnpointmanager_download.dart';
 import 'package:flutter_soaring_forecast/soaring/turnpoints/turnpoints_importer.dart';
 import 'package:flutter_soaring_forecast/soaring/windy/data/windy_altitude.dart';
 import 'package:flutter_soaring_forecast/soaring/windy/data/windy_layer.dart';
 import 'package:flutter_soaring_forecast/soaring/windy/data/windy_model.dart';
 import 'package:flutter_soaring_forecast/soaring/wxbrief/data/briefing_option.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 import 'package:logger/logger.dart' as DLogger; // Level conflict with Dio
 import 'package:path/path.dart' as p;
 import 'package:path/path.dart';
@@ -734,6 +736,8 @@ class Repository {
         .turnpointFiles;
   }
 
+
+
   // eg from https://soaringweb.org/TP/Sterling/Sterling,%20Massachusetts%202021%20SeeYou.cup
   Future<List<Turnpoint>> importTurnpointsFromTurnpointExchange(
     String endUrl,
@@ -754,6 +758,18 @@ class Repository {
     );
     var numberInserted = await insertAllTurnpoints(turnpoints);
     debugPrint("Number turnpoints downloaded: $numberInserted ");
+    return turnpoints;
+  }
+
+  Future<List<Turnpoint>> importTurnpointsFromTurnpointManagerForBounds(
+      {required double south, required double west, required double north, required double east}) async {
+    List<Turnpoint> turnpoints = [];
+    turnpoints.addAll(
+      await TurnpointManagerDownloader().downloadTurnpointsForBounds(south: south,
+          west: west, north: north, east: east)
+    );
+    var numberInserted = await insertAllTurnpoints(turnpoints);
+    debugPrint("Number inserted from TurnpointManager: $numberInserted ");
     return turnpoints;
   }
 

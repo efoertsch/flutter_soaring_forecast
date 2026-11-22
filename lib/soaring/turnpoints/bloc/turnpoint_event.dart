@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter_map/flutter_map.dart';
 import 'package:equatable/equatable.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -64,8 +65,6 @@ class LoadTurnpointFileEvent extends TurnpointEvent {
 }
 
 class DeleteAllTurnpointsEvent extends TurnpointEvent {
-  final bool refreshList;
-  DeleteAllTurnpointsEvent({this.refreshList = true});
   @override
   List<Object?> get props => [];
 }
@@ -140,4 +139,15 @@ class DownloadTurnpointToFile extends TurnpointEvent {
 
   @override
   List<Object?> get props => [turnpoint];
+}
+
+
+class GetTurnpointsFromTurnpointManagerForRegionEvent extends TurnpointEvent {
+  final LatLngBounds latLngBounds;
+
+  GetTurnpointsFromTurnpointManagerForRegionEvent(this.latLngBounds);
+
+  @override
+  // TODO: implement props
+  List<Object?> get props => [latLngBounds.south, latLngBounds.west, latLngBounds.north, latLngBounds.east];
 }

@@ -2,8 +2,11 @@ import 'dart:io';
 
 import 'package:after_layout/after_layout.dart';
 import 'package:cupertino_will_pop_scope/cupertino_will_pop_scope.dart';
+import 'package:file_picker/file_picker.dart'
+    show DarwinOptions, LinuxOptions, PlatformFile, FilePickerStatus, FilePicker, FileType, WindowsOptions, DarwinAssetRepresentationMode;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_soaring_forecast/main.dart';
 import 'package:flutter_soaring_forecast/soaring/app/common_widgets.dart';
@@ -19,6 +22,11 @@ import 'package:flutter_soaring_forecast/soaring/turnpoints/ui/turnpoint_edit_vi
 import 'package:flutter_soaring_forecast/soaring/turnpoints/ui/turnpoint_overhead_view.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../app/web_launcher.dart' show launchWebBrowser;
+import '../../region_model/bloc/region_model_bloc.dart' show RegionModelBloc;
+import '../../region_model/bloc/region_model_event.dart' show RegionBoundsEvent;
+import '../../region_model/bloc/region_model_state.dart'
+    show RegionModelState, RegionLatLngBoundsState;
 import '../turnpoint_utils.dart';
 
 class TurnpointsList extends StatefulWidget {
@@ -26,7 +34,7 @@ class TurnpointsList extends StatefulWidget {
   static const String TASK_TURNPOINT_OPTION = 'TaskTurnpointOption';
   final List<Turnpoint> turnpointsForTask = [];
 
-  TurnpointsList({Key? key, String? this.viewOption = null}) : super(key: key);
+  TurnpointsList({Key? key, this.viewOption }) : super(key: key);
 
   @override
   State<TurnpointsList> createState() => _TurnpointsListState();
@@ -34,9 +42,10 @@ class TurnpointsList extends StatefulWidget {
 
 class _TurnpointsListState extends State<TurnpointsList>
     with AfterLayoutMixin<TurnpointsList> {
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _scaffoldKey =  GlobalKey<ScaffoldMessengerState>();
   bool typing = false;
   String _searchString = "";
+  static const String DOWNLOAD_FILE_FOLLOWUP = 'Download to device, then come back here and select  "Import from download file"';
 
   // Make sure first layout occurs
   @override
@@ -77,6 +86,13 @@ class _TurnpointsListState extends State<TurnpointsList>
   }
 
   Widget _getBody() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [_getTurnpointBlocWidget(), _regionModelListener()],
+    );
+  }
+
+  BlocConsumer<TurnpointBloc, TurnpointState> _getTurnpointBlocWidget() {
     return BlocConsumer<TurnpointBloc, TurnpointState>(
       listener: (context, state) {
         if (state is TurnpointShortMessageState) {
@@ -88,9 +104,6 @@ class _TurnpointsListState extends State<TurnpointsList>
             button1Function: Navigator.of(context).pop,
           );
         }
-        // if (state is TempTurnpointsDownloadDirectory ){
-        //    _downloadTurnpointsToFinalDirectory(state.tempFile);
-        // }
       },
       buildWhen: (previous, current) {
         return current is TurnpointsInitialState ||
@@ -108,15 +121,7 @@ class _TurnpointsListState extends State<TurnpointsList>
         if (state is TurnpointsLoadedState) {
           if (state.turnpoints.isEmpty && _searchString.isEmpty) {
             WidgetsBinding.instance.addPostFrameCallback(
-              (_) => CommonWidgets.showInfoDialog(
-                context: context,
-                msg: "No turnpoints found. Would you like to add some?",
-                title: "No Turnpoints",
-                button1Text: "No",
-                button1Function: _cancel,
-                button2Text: "Yes",
-                button2Function: _goToSeeYouImportFromDialog,
-              ),
+              (_) => _getImportTurnpointsDialog(true),
             );
             return Center(child: Text('No turnpoints found.'));
           }
@@ -185,69 +190,71 @@ class _TurnpointsListState extends State<TurnpointsList>
     required List<Turnpoint> turnpoints,
     required List<CupStyle> cupStyles,
   }) {
-    return ListView.separated(
-      itemCount: turnpoints.length,
-      itemBuilder: (BuildContext context, int index) {
-        return ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.symmetric(horizontal: 8.0),
-          visualDensity: VisualDensity(horizontal: 0, vertical: -4),
-          leading: IconButton(
-            icon: Icon(Icons.location_searching),
-            color: TurnpointUtils.getColorForTurnpointIcon(
-              turnpoints[index].style,
+    return Expanded(
+      child: ListView.separated(
+        itemCount: turnpoints.length,
+        itemBuilder: (BuildContext context, int index) {
+          return ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.symmetric(horizontal: 8.0),
+            visualDensity: VisualDensity(horizontal: 0, vertical: -4),
+            leading: IconButton(
+              icon: Icon(Icons.location_searching),
+              color: TurnpointUtils.getColorForTurnpointIcon(
+                turnpoints[index].style,
+              ),
+              onPressed: () => Navigator.pushNamed(
+                context,
+                TurnpointViewRouteBuilder.routeName,
+                arguments: TurnpointOverHeadArgs(turnpoint: turnpoints[index]),
+              ),
             ),
-            onPressed: () => Navigator.pushNamed(
-              context,
-              TurnpointViewRouteBuilder.routeName,
-              arguments: TurnpointOverHeadArgs(turnpoint: turnpoints[index]),
-            ),
-          ),
-          title: TextButton(
-            onPressed: () {
-              if (widget.viewOption == TurnpointsList.TASK_TURNPOINT_OPTION) {
-                _searchString = "";
-                widget.turnpointsForTask.add(turnpoints[index]);
-                ScaffoldMessenger.of(context).removeCurrentSnackBar();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  CommonWidgets.getSnackBarForMessage(
-                    turnpoints[index].title + ' added to task ',
-                  ),
-                );
-              } else {
-                _displayTurnpointDetails(context, turnpoints, index);
-              }
-            },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Container(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    turnpoints[index].code + '   ' + turnpoints[index].title,
-                    textAlign: TextAlign.left,
-                    style: textStyleBoldBlackFontSize20,
-                  ),
-                ),
-                Container(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    TurnpointUtils.getStyleDescriptionFromStyle(
-                      cupStyles,
-                      turnpoints[index].style,
+            title: TextButton(
+              onPressed: () {
+                if (widget.viewOption == TurnpointsList.TASK_TURNPOINT_OPTION) {
+                  _searchString = "";
+                  widget.turnpointsForTask.add(turnpoints[index]);
+                  ScaffoldMessenger.of(context).removeCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    CommonWidgets.getSnackBarForMessage(
+                      '${turnpoints[index].title} added to task ',
                     ),
-                    textAlign: TextAlign.left,
-                    style: textStyleBoldBlack87FontSize15,
+                  );
+                } else {
+                  _displayTurnpointDetails(context, turnpoints, index);
+                }
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Container(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${turnpoints[index].code}   ${turnpoints[index].title}',
+                      textAlign: TextAlign.left,
+                      style: textStyleBoldBlackFontSize20,
+                    ),
                   ),
-                ),
-              ],
+                  Container(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      TurnpointUtils.getStyleDescriptionFromStyle(
+                        cupStyles,
+                        turnpoints[index].style,
+                      ),
+                      textAlign: TextAlign.left,
+                      style: textStyleBoldBlack87FontSize15,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
-      separatorBuilder: (context, index) {
-        return Divider();
-      },
+          );
+        },
+        separatorBuilder: (context, index) {
+          return Divider();
+        },
+      ),
     );
   }
 
@@ -319,7 +326,8 @@ class _TurnpointsListState extends State<TurnpointsList>
       case TurnpointMenu.searchTurnpoints:
         break;
       case TurnpointMenu.importTurnpoints:
-        _goToSeeYouImport();
+        _getImportTurnpointsDialog(false);
+        // _goToSeeYouImport();
         break;
       case TurnpointMenu.addTurnpoint:
         _addNewTurnpoint();
@@ -376,23 +384,6 @@ class _TurnpointsListState extends State<TurnpointsList>
     return true;
   }
 
-  void _goToSeeYouImportFromDialog() async {
-    // Remove dialog
-    Navigator.of(context).pop();
-    _goToSeeYouImport();
-  }
-
-  void _goToSeeYouImport() async {
-    var object = await Navigator.pushNamed(
-      context,
-      TurnpointFileImportRouteBuilder.routeName,
-    );
-    BlocProvider.of<TurnpointBloc>(context).add(TurnpointListEvent());
-    if (object is bool && object) {
-      BlocProvider.of<TurnpointBloc>(context).add(TurnpointListEvent());
-    }
-  }
-
   _cancel() {
     Navigator.of(context, rootNavigator: true).pop();
   }
@@ -424,29 +415,138 @@ class _TurnpointsListState extends State<TurnpointsList>
     await openAppSettings();
   }
 
-  // void _downloadTurnpointsToFinalDirectory(File tempFile) async {
-  //   if (!await FlutterFileDialog.isPickDirectorySupported()) {
-  //     if (context.mounted) {
-  //       CommonWidgets.showInfoDialog(
-  //           context: context,
-  //           title: "Download Error",
-  //           msg: "Picking directory not supported",
-  //           button1Text: StandardLiterals.OK,
-  //           button1Function: Navigator
-  //               .of(context)
-  //               .pop);
-  //       return;
-  //     }
-  //   }
-  //   DirectoryLocation? pickedDirectory = await FlutterFileDialog.pickDirectory();
-  //   if (pickedDirectory != null) {
-  //      await FlutterFileDialog.saveFileToDirectory(
-  //       directory: pickedDirectory,
-  //       data: tempFile.readAsBytesSync(),
-  //       mimeType: "text/plain",
-  //       fileName: tempFile.path.split('/').last,
-  //       replace: true,
-  //     );
-  //   }
-  // }
+  void _getImportTurnpointsDialog(bool noTurnpointsFound) {
+    CommonWidgets.showListTilesDialog(
+      context: context,
+      title: TurnpointMenu.importTurnpoints,
+      textMessage: noTurnpointsFound
+          ? "No turnpoints found. How would you like to add some?"
+          : "How would you like to add some?",
+      barrierDismissible: false,
+      listTiles: [
+        ListTile(
+          tileColor: Colors.blue.shade50,
+          title: Text(
+            'Direct from TurnpointManager for current forecast region',
+          ),
+          onTap: () {
+            Navigator.pop(context);
+            _getCurrentRegionBounds();
+          },
+          shape: _getTurnpointsListTileShape(),
+        ),
+        ListTile(
+          tileColor: Colors.blue.shade50,
+          title: Text('Import from download file'),
+          //subtitle: Text('PA turnpoints'),
+          onTap: () {
+            Navigator.pop(context);
+            _pickFiles();
+          },
+          shape: _getTurnpointsListTileShape(),
+        ),
+        ListTile(
+          tileColor: Colors.blue.shade50,
+          title: Text('Select from TurnpointManager'),
+          subtitle: Text(DOWNLOAD_FILE_FOLLOWUP),
+          onTap: () {
+            Navigator.pop(context);
+            launchWebBrowser(TURNPOINT_MANAGER , "");
+          },
+          shape: _getTurnpointsListTileShape(),
+        ),
+        ListTile(
+          tileColor: Colors.blue.shade50,
+          title: Text('Select from WorldWide Turnpoint Exchange'),
+          subtitle: Text(DOWNLOAD_FILE_FOLLOWUP),
+          onTap: () {
+            Navigator.pop(context);
+            launchWebBrowser(WORLDWIDE_SOARING_TURNPOINT_EXCHANGE_URL, "TP");
+          },
+          shape: _getTurnpointsListTileShape(),
+        ),
+      ],
+      cancelButtonText: 'Cancel',
+    );
+  }
+
+  RoundedRectangleBorder _getTurnpointsListTileShape() {
+    return RoundedRectangleBorder(
+      side: BorderSide(color: Colors.black, width: 1),
+      borderRadius: BorderRadius.circular(12),
+    );
+  }
+
+  _regionModelListener() {
+    return BlocListener<RegionModelBloc, RegionModelState>(
+      listener: (context, state) async {
+        if (state is RegionLatLngBoundsState) {
+          // note this goes to TurnpointBloc not RegionModelBloc
+          _sendEvent(
+            GetTurnpointsFromTurnpointManagerForRegionEvent(state.latLngBounds),
+          );
+          return;
+        }
+      },
+      child: SizedBox.shrink(),
+    );
+  }
+
+  void _getCurrentRegionBounds() {
+    context.read<RegionModelBloc>().add(RegionBoundsEvent());
+  }
+
+  void _pickFiles() async {
+    bool hasUserAborted = true;
+    List<PlatformFile>? pickedFiles;
+    try {
+      pickedFiles = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['cup'],
+        onFileLoading: (FilePickerStatus status) =>
+            debugPrint(status.toString()),
+        //allowedExtensions: <String>["cup"],
+        dialogTitle: "Select CUP File",
+        windowsOptions: WindowsOptions(
+          lockParentWindow: true, // <-- Moved here
+        ),
+        linuxOptions: LinuxOptions(
+          lockParentWindow: true, // <-- Moved here
+        ),
+        darwinOptions: DarwinOptions(
+          assetRepresentationMode: DarwinAssetRepresentationMode.current
+        ),
+      );
+      hasUserAborted = pickedFiles.isEmpty;
+    } on PlatformException catch (e) {
+      _logException('Unsupported operation: $e');
+    } catch (e) {
+      _logException(e.toString());
+    }
+    if (!mounted) return;
+
+    if (!hasUserAborted && pickedFiles != null) {
+      _sendEvent(
+        ImportTurnpointsFromFileEvent(pickedFiles.first),
+      );
+    } else {
+      CommonWidgets.showInfoDialog(
+        context: context,
+        title: TurnpointMenu.importTurnpoints,
+        msg: "No turnpoint file selected",
+        button1Text: StandardLiterals.OK,
+        button1Function: Navigator.of(context).pop,
+      );
+    }
+  }
+
+  void _logException(String message) {
+    debugPrint(message);
+    _scaffoldKey.currentState?.hideCurrentSnackBar();
+    _scaffoldKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(message, style: const TextStyle(color: Colors.white)),
+      ),
+    );
+  }
 }

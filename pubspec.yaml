@@ -11,7 +11,7 @@ description: A new Flutter application.
 # In iOS, build-name is used as CFBundleShortVersionString while build-number used as CFBundleVersion.
 # Read more about iOS versioning at
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
-version: 1.18.1+54
+version: 1.19.0+55
 
 environment:
   #sdk: ">=3.4.3 <=3.13.5"   # <=3.7.2"
@@ -128,7 +128,6 @@ dev_dependencies:
   flutter_driver:
     sdk: flutter
   drift_dev: ^2.35.3
-
   retrofit_generator: ^10.2.12
   build_runner: ^2.16.2
   flutter_lints: ^5.0.0 # Contains a set of recommended lints for Flutter code

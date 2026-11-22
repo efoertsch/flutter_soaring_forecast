@@ -162,5 +162,9 @@ class ForecastBoundsEvent extends RaspDataEvent {
   ForecastBoundsEvent(this.latLngBounds);
 }
 
+class DisplayTurnpointsIfNecessaryEvent extends RaspDataEvent {
+  DisplayTurnpointsIfNecessaryEvent();
+}
+
 
 

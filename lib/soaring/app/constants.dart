@@ -15,7 +15,12 @@ const String BASE_URL = 'https://www.soargbsc.net/';
 const String RASP_BASE_URL = BASE_URL + 'rasp/';
 //const String BASE_URL = 'http://192.168.1.15/';    // Remember to rebuild api calls
 //const String RASP_BASE_URL ='http://192.168.1.15/';
-const String RASP_OPTIONS_BASE_URL = BASE_URL + 'soaringforecast/';
+const String SOARINGFORECAST_RELATIVE_ENDPOINT = 'soaringforecast/';
+const String SOARINGFORECAST_URL = BASE_URL + SOARINGFORECAST_RELATIVE_ENDPOINT;
+//const String SOARINGFORECAST_URL =
+//    'https://prelaw-squiggly-moneybags.ngrok-free.dev/' +
+//    SOARINGFORECAST_RELATIVE_ENDPOINT;
+//
 //const String RASP_OPTIONS_BASE_URL = BASE_URL + '/soaringforecast/';
 
 const String AIRPORT_FILE_NAME = 'airports.csv';
@@ -25,13 +30,20 @@ const String AIRPORT_FILE_NAME = 'airports.csv';
 // with Orbstack and Drupal running, execute ddev share. note double check ngok url
 //const String BASE_AIRPORT_URL = 'https://prelaw-squiggly-moneybags.ngrok-free.dev/soaringforecast/';
 //const String AIRPORT_URL = BASE_AIRPORT_URL + AIRPORT_FILE_NAME;
-const String AIRPORT_URL = RASP_OPTIONS_BASE_URL + AIRPORT_FILE_NAME;
+const String AIRPORT_URL = SOARINGFORECAST_URL + AIRPORT_FILE_NAME;
+
+// Turnpoint manager
+const String TURNPOINT_MANAGER = 'turnpointmanager.com';
+const String DATA_TURNPOINTMANAGER_URL = 'https://data.turnpointmanager.com';
+const String DATA_TURNPOINTMANAGER_API_URL = '/api/v1/mobile/waypoints';
+const String TURNPOINTMANAGER_TURNPOINTS_URL =
+    DATA_TURNPOINTMANAGER_URL + DATA_TURNPOINTMANAGER_API_URL;
 
 const String GOES_GIF =
     "https://cdn.star.nesdis.noaa.gov/GOES16/ABI/GIFS/GOES16-NE-GEOCOLOR-600x600.gif";
 const String GOES_CURRENT =
     "https://cdn.star.nesdis.noaa.gov/GOES16/ABI/SECTOR/ne/GEOCOLOR/2400x2400.jpg";
-const TURNPOINTS_URL = "soaringweb.org"; //"http://serkowski.com/soaring/TP/";
+const WORLDWIDE_SOARING_TURNPOINT_EXCHANGE_URL = "soaringweb.org"; //"http://serkowski.com/soaring/TP/";
 
 //const String WXBRIEF_URL = "https://ffspelabs.leidos.com/Website2/rest/";
 const String WXBRIEF_URL = "https://lmfsweb.afss.com/Website/rest/";
@@ -41,14 +53,18 @@ const String PRIVACY_POLICY_URL = 'https://soaringforecast.org/privacy-policy/';
 const double metersToFeet = 3.28084;
 const String ft = "ft";
 const String NEW_LINE = '\n';
-enum DisplayUnits  {Metric, Imperial_kts, Imperial_mph}
+
+enum DisplayUnits { Metric, Imperial_kts, Imperial_mph }
+
 const String nauticalMiles = "nm";
 const String statueMiles = "sm";
 const String kilometers = "km";
 
 final LatLng NewEnglandMapCenter = LatLng(43.1394043, -72.0759888);
 final LatLngBounds NewEnglandMapLatLngBounds = LatLngBounds(
-    LatLng(41.2665329, -73.6473083), LatLng(45.0120811, -70.5046997));
+  LatLng(41.2665329, -73.6473083),
+  LatLng(45.0120811, -70.5046997),
+);
 
 enum ImageTypes { body, head, side, foot }
 
@@ -58,10 +74,17 @@ enum TurnpointEditReturn { noChange, tpAddedUpdated, tpDeleted }
 
 enum ForecastCategoryEnum { thermal, wave, wind }
 
-
 // Order must be most current, (arguably) 'best' model for the day
 enum ModelsEnum { hrrr, rap, nam, gfs }
+
 enum ForecastDateChange { previous, next }
+
+enum TurnpointSource {
+  tpManagerForRegion,
+  tpFromFile,
+  tpManagerDownload,
+  tpExchange,
+}
 
 final Widget waveIcon = SvgPicture.asset('assets/svg/wave.svg');
 final Widget windIcon = SvgPicture.asset('assets/svg/wind.svg');
@@ -89,8 +112,11 @@ class PreferenceOption {
   final String displayText;
   bool selected;
 
-  PreferenceOption(
-      {required this.key, required this.displayText, this.selected = false});
+  PreferenceOption({
+    required this.key,
+    required this.displayText,
+    this.selected = false,
+  });
 }
 
 // Key here is used to store and retrieve preferences so don't change
@@ -101,56 +127,70 @@ const String turnpointsDisplayOption = "TurnpointsDisplayOption";
 // Consider this a const List, but only selected value should be changeable during program execution
 final List<PreferenceOption> RaspDisplayOptions = [
   PreferenceOption(
-      key: soundingsDisplayOption,
-      displayText: RaspDisplayOptionsMenu.soundings,
-      selected: true),
+    key: soundingsDisplayOption,
+    displayText: RaspDisplayOptionsMenu.soundings,
+    selected: true,
+  ),
   PreferenceOption(
-      key: suaDisplayOption, displayText: RaspDisplayOptionsMenu.sua,
-      selected: true),
+    key: suaDisplayOption,
+    displayText: RaspDisplayOptionsMenu.sua,
+    selected: true,
+  ),
   PreferenceOption(
-      key: turnpointsDisplayOption,
-      displayText: RaspDisplayOptionsMenu.turnpoints)
+    key: turnpointsDisplayOption,
+    displayText: RaspDisplayOptionsMenu.turnpoints,
+  ),
 ];
 
 enum SUAColor {
   //: Color(0x0000FF).withOpacity(0.5)
 
   classB(
-      suaClassType: "CLASS B",
-      airspaceColor: Color(0x400000FF),
-      dashedLine: false),
+    suaClassType: "CLASS B",
+    airspaceColor: Color(0x400000FF),
+    dashedLine: false,
+  ),
   classC(
-      suaClassType: "CLASS C",
-      airspaceColor: Color(0x40FF00FF),
-      dashedLine: false),
+    suaClassType: "CLASS C",
+    airspaceColor: Color(0x40FF00FF),
+    dashedLine: false,
+  ),
   classD(
-      suaClassType: "CLASS D",
-      airspaceColor: Color(0x400000FF),
-      dashedLine: true),
+    suaClassType: "CLASS D",
+    airspaceColor: Color(0x400000FF),
+    dashedLine: true,
+  ),
   classE(
-      suaClassType: "CLASS C",
-      airspaceColor: Color(0x40FF00FF),
-      dashedLine: true),
+    suaClassType: "CLASS C",
+    airspaceColor: Color(0x40FF00FF),
+    dashedLine: true,
+  ),
   classMATZ(
-      suaClassType: "MATZ",
-      airspaceColor: Color(0x40FF0000),
-      dashedLine: false),
+    suaClassType: "MATZ",
+    airspaceColor: Color(0x40FF0000),
+    dashedLine: false,
+  ),
   classDanger(
-      suaClassType: "DANGER",
-      airspaceColor: Color(0x40FF0000),
-      dashedLine: false),
+    suaClassType: "DANGER",
+    airspaceColor: Color(0x40FF0000),
+    dashedLine: false,
+  ),
   classProhibited(
-      suaClassType: "PROHIBITED",
-      airspaceColor: Color(0x800000FF),
-      dashedLine: false),
+    suaClassType: "PROHIBITED",
+    airspaceColor: Color(0x800000FF),
+    dashedLine: false,
+  ),
   classUnKnown(
-      suaClassType: "UNKNOWN",
-      airspaceColor: Color(0x40FF0000),
-      dashedLine: false);
+    suaClassType: "UNKNOWN",
+    airspaceColor: Color(0x40FF0000),
+    dashedLine: false,
+  );
 
-  const SUAColor({required this.suaClassType,
+  const SUAColor({
+    required this.suaClassType,
     required this.airspaceColor,
-    required this.dashedLine});
+    required this.dashedLine,
+  });
 
   final String suaClassType;
   final Color airspaceColor;
@@ -160,7 +200,7 @@ enum SUAColor {
 enum WxBriefBriefingRequest {
   AREA_REQUEST,
   NOTAMS_REQUEST, //Basically route request but focus on NOTAMS
-  ROUTE_REQUEST;
+  ROUTE_REQUEST,
 }
 
 enum WxBriefTypeOfBrief {
@@ -209,12 +249,12 @@ class StandardLiterals {
   static const String EXPERT_MODE = "Expert Mode";
   static const String PAUSE_LABEL = "Pause";
   static const String LOOP_LABEL = "Loop";
-
 }
 
 class EmailError {
   static const String send_email_error = "Email Error";
-  static const String email_error_text = "There was a glitch in the matrix. Please use your main email app to send feedback.";
+  static const String email_error_text =
+      "There was a glitch in the matrix. Please use your main email app to send feedback.";
 }
 
 class RaspMenu {
@@ -263,7 +303,8 @@ class TaskLiterals {
   static const String LEAVE_BLANK_FOR_DEFAULT_NAME =
       "Leave blank for default name when saved";
   static const String INVALID_TASK = "Invalid Task";
-  static const String INVALID_TASK_CAN_NOT_BE_SAVED = "The invalid task can not be saved.";
+  static const String INVALID_TASK_CAN_NOT_BE_SAVED =
+      "The invalid task can not be saved.";
   static const String UPDATE_TASK = "Update Task";
   static const String CANCEL_TASK = "Cancel Task";
 }
@@ -440,7 +481,7 @@ class WxBriefLiterals {
       "For current date the brief assumes 1hr in the future. For future days, a 9AM departure is assumed.";
 
   static const String WXBRIEF_NOTAMS_ABBREV_BRIEF_INFO =
-  '''This option retrieves aeronautical and meteorological data from 1800wxbrief.com, and provides NOTAMs and TFRs as of the time the request is made.
+      '''This option retrieves aeronautical and meteorological data from 1800wxbrief.com, and provides NOTAMs and TFRs as of the time the request is made.
   \n\nOnly the following are requested for this briefing:
   \n\u2022 Temporary Flight Restrictions
   \n\u2022 Closed/Unsafe NOTAMS
@@ -486,7 +527,6 @@ class PolarMenu {
   static const String UNITS = "Units";
   static const String METRIC = "Metric";
   static const String AMERICAN = "American";
-
 }
 
 class TaskEstimateLiterals {
