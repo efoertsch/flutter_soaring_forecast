@@ -135,9 +135,20 @@ class TurnpointFilesFoundState extends TurnpointState {
 
 class TempTurnpointsDownloadDirectory extends TurnpointState {
   final File tempFile;
+
   TempTurnpointsDownloadDirectory(this.tempFile);
+
   @override
   List<Object?> get props => [tempFile.toString()];
-
-
 }
+
+class CurrentRegion extends TurnpointState {
+  final String region;
+
+  CurrentRegion(this.region);
+
+  @override
+  // TODO: implement props
+  List<Object?> get props => [region];
+  }
+

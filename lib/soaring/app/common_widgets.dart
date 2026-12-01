@@ -402,6 +402,63 @@ class CommonWidgets {
       },
     );
   }
+
+  static Future<T?> showListTilesDialog<T>({
+    required final BuildContext context,
+    required final String title,
+    final String? textMessage,
+    required final List<Widget> listTiles,
+    final String cancelButtonText = 'Cancel',
+    final Function? cancelButtonFunction,
+    final bool barrierDismissible = true,
+  }) async {
+    return showDialog<T>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(title),
+          content: Container(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (textMessage != null && textMessage.isNotEmpty) ...[
+                  Text(textMessage),
+                  const SizedBox(height: 12.0),
+                ],
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: listTiles.length,
+                    itemBuilder: (BuildContext context, int index) {
+                      return listTiles[index];
+                    },
+                    separatorBuilder: (BuildContext context, int index) {
+                      return const Divider(height: 10);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              child: Text(cancelButtonText),
+              onPressed: () {
+                if (cancelButtonFunction != null) {
+                  cancelButtonFunction();
+                } else {
+                  Navigator.of(context).pop();
+                }
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class CheckboxItem {

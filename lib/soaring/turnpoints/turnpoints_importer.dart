@@ -10,7 +10,7 @@ import 'package:flutter_soaring_forecast/soaring/repository/repository.dart';
 import 'package:flutter_soaring_forecast/soaring/turnpoints/turnpoint_utils.dart';
 import 'package:http/http.dart' as http;
 
-import '../app/constants.dart' show TURNPOINTS_URL;
+import '../app/constants.dart' show WORLDWIDE_SOARING_TURNPOINT_EXCHANGE_URL;
 
 class TurnpointsImporter {
   late Repository repository;
@@ -26,26 +26,18 @@ class TurnpointsImporter {
   static Future<List<List<dynamic>>> getTurnpointsCSV(
       String turnpointUrl) async {
     final response = await http
-        .get(Uri.parse("https://" + TURNPOINTS_URL + "/TP/" + turnpointUrl));
+        .get(Uri.parse("https://" + WORLDWIDE_SOARING_TURNPOINT_EXCHANGE_URL + "/TP/" + turnpointUrl));
     if (response.statusCode == 200) {
-      // If the server did return a 200 OK response,
-      // then parse the CSV.
       var body = response.body;
       body = body.replaceAll('\r\n', '\n');
       List<List<dynamic>> rowsAsListOfValues =   csv.decode(body);
-      // for (var row in rowsAsListOfValues) {
-      //   for (var value in row) {
-      //     print(value);
-      //   }
-      //   break;
-      // }
       return rowsAsListOfValues;
     } else {
       // If the server did not return a 200 OK response,
       // then throw an exception.
       if (response.statusCode == 404) {
         throw Exception(
-            "${TURNPOINTS_URL + turnpointUrl} not found. Select Turnpoint Exchange from menu and get latest file");
+            "${WORLDWIDE_SOARING_TURNPOINT_EXCHANGE_URL + turnpointUrl} not found. Select Turnpoint Exchange from menu and get latest file");
       } else {
         throw Exception(
             'Error in download. Response.statusCode = {$response.statusCode}');

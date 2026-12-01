@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_map/flutter_map.dart' show LatLngBounds;
 
 import '../../app/constants.dart';
 import '../../repository/rasp/regions.dart';
@@ -74,3 +75,6 @@ class RegionDisplayOptionsEvent extends RegionModelEvent {
 
   RegionDisplayOptionsEvent(this.displayOptions);
 }
+
+class RegionBoundsEvent extends RegionModelEvent {}
+

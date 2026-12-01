@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_map/flutter_map.dart' show LatLngBounds;
 import 'package:flutter_soaring_forecast/soaring/app/constants.dart'
     as Constants;
 import 'package:flutter_soaring_forecast/soaring/drift/turnpoint/turnpoints.dart';
@@ -14,7 +14,6 @@ import 'package:flutter_soaring_forecast/soaring/turnpoints/cup/cup_styles.dart'
 import 'package:flutter_soaring_forecast/soaring/turnpoints/turnpoint_utils.dart';
 import 'package:intl/intl.dart';
 import 'package:location/location.dart';
-import 'package:path_provider/path_provider.dart';
 
 class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
   final Repository repository;
@@ -40,10 +39,15 @@ class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
     on<DownloadTurnpointsToFile>(_downloadTurnpointsToFile);
     on<DownloadTurnpointToFile>(_downloadTurnpointToFile);
     on<ImportTurnpointsFromFileEvent>(_importTurnpointsFromFile);
+    on<GetTurnpointsFromTurnpointManagerForRegionEvent>(
+      _getTurnpointsFromTurnpointManagerForRegion,
+    );
   }
 
   void _searchTurnpointsEvent(
-      SearchTurnpointsEvent event, Emitter<TurnpointState> emit) async {
+    SearchTurnpointsEvent event,
+    Emitter<TurnpointState> emit,
+  ) async {
     // if (event.searchString.length < 3) {
     //   emit(TurnpointSearchMessage("Enter more than 2 characters"));
     //   return;
@@ -74,7 +78,9 @@ class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
   }
 
   void _showAllTurnpoints(
-      TurnpointListEvent event, Emitter<TurnpointState> emit) async {
+    TurnpointListEvent event,
+    Emitter<TurnpointState> emit,
+  ) async {
     await _loadAllTurnpoints(emit);
   }
 
@@ -91,11 +97,14 @@ class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
   }
 
   Future<void> _getListOfTurnpointExchangeFiles(
-      GetTurnpointFileNamesEvent event, Emitter<TurnpointState> emit) async {
+    GetTurnpointFileNamesEvent event,
+    Emitter<TurnpointState> emit,
+  ) async {
     try {
       turnpointFiles.clear();
-      turnpointFiles
-          .addAll(await repository.getListOfTurnpointExchangeRegionFiles());
+      turnpointFiles.addAll(
+        await repository.getListOfTurnpointExchangeRegionFiles(),
+      );
       emit(TurnpointFilesFoundState(turnpointFiles));
     } catch (e) {
       print(e.toString());
@@ -104,13 +113,17 @@ class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
   }
 
   void _loadTurnpointFileFromTurnpointExchange(
-      LoadTurnpointFileEvent event, Emitter<TurnpointState> emit) async {
+    LoadTurnpointFileEvent event,
+    Emitter<TurnpointState> emit,
+  ) async {
     emit(TurnpointsInitialState());
     try {
-      List<Turnpoint> turnpoints =
-          await _getTurnpointsFromTurnpointExchange(event.turnpointFile);
+      List<Turnpoint> turnpoints = await _getTurnpointsFromTurnpointExchange(
+        event.turnpointFile,
+      );
       emit(
-          TurnpointShortMessageState("${turnpoints.length} turnpoints loaded"));
+        TurnpointShortMessageState("${turnpoints.length} turnpoints loaded"),
+      );
       emit(TurnpointFilesFoundState(turnpointFiles));
     } catch (e) {
       print(e.toString());
@@ -118,30 +131,36 @@ class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
     }
   }
 
-
   Future<List<Turnpoint>> _getTurnpointsFromTurnpointExchange(
-      TurnpointFile turnpointfile) async {
+    TurnpointFile turnpointfile,
+  ) async {
     return await repository.importTurnpointsFromTurnpointExchange(
-        turnpointfile.location + "/" + turnpointfile.filename);
+      turnpointfile.location + "/" + turnpointfile.filename,
+    );
   }
 
   void _deleteAllTurnpoints(
-      DeleteAllTurnpointsEvent event, Emitter<TurnpointState> emit) async {
+    DeleteAllTurnpointsEvent event,
+    Emitter<TurnpointState> emit,
+  ) async {
     try {
       await repository.deleteAllTurnpoints();
-      if (event.refreshList) {
-        await _loadAllTurnpoints(emit);
-      }
+      //emit(TurnpointShortMessageState("All turnpoints deleted"));
+      await _getCupStylesIfNeeded();
+      emit(TurnpointsLoadedState(<Turnpoint>[], TurnpointUtils.getCupStyles()));
     } catch (e) {
       print(e.toString());
       emit(TurnpointErrorState(e.toString()));
     }
   }
 
-  void _checkIfDuplicateTurnpointCode(CheckIfDuplicateTurnpointCodeEvent event,
-      Emitter<TurnpointState> emit) async {
-    Turnpoint? turnpoint =
-        await repository.getTurnpointByCode(event.turnpointCode);
+  void _checkIfDuplicateTurnpointCode(
+    CheckIfDuplicateTurnpointCodeEvent event,
+    Emitter<TurnpointState> emit,
+  ) async {
+    Turnpoint? turnpoint = await repository.getTurnpointByCode(
+      event.turnpointCode,
+    );
     if (turnpoint != null) {
       emit(TurnpointDuplicateCodeState());
       emit(TurnpointErrorState("Duplicate turnpoint code"));
@@ -155,7 +174,9 @@ class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
   }
 
   FutureOr<void> _getTurnpoint(
-      TurnpointViewEvent event, Emitter<TurnpointState> emit) async {
+    TurnpointViewEvent event,
+    Emitter<TurnpointState> emit,
+  ) async {
     Turnpoint? turnpoint;
     if (event.turnpointId == null) {
       turnpoint = Turnpoint();
@@ -169,18 +190,23 @@ class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
   }
 
   FutureOr<void> _saveTurnpoint(
-      SaveTurnpointEvent event, Emitter<TurnpointState> emit) async {
+    SaveTurnpointEvent event,
+    Emitter<TurnpointState> emit,
+  ) async {
     final turnpoint = event.turnpoint;
 
     try {
       if (turnpoint.id == -1) {
         turnpoint.id = await repository.saveTurnpoint(turnpoint);
       } else {
-          await repository.updateTurnpoint(turnpoint);
+        await repository.updateTurnpoint(turnpoint);
       }
     } catch (e) {
-      emit(TurnpointErrorState(
-          "Oops. An error occurred adding/updating the turnpoint!"));
+      emit(
+        TurnpointErrorState(
+          "Oops. An error occurred adding/updating the turnpoint!",
+        ),
+      );
       return null;
     }
     emit(TurnpointShortMessageState("Turnpoint updated."));
@@ -188,20 +214,25 @@ class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
   }
 
   FutureOr<void> _deleteTurnpoint(
-      DeleteTurnpoint event, Emitter<TurnpointState> emit) async {
+    DeleteTurnpoint event,
+    Emitter<TurnpointState> emit,
+  ) async {
     try {
       await repository.deleteTurnpoint(event.id);
       emit(TurnpointDeletedState());
     } catch (e) {
-      emit(TurnpointErrorState(
-          "Oops. An error occurred deleting the turnpoint!"));
+      emit(
+        TurnpointErrorState("Oops. An error occurred deleting the turnpoint!"),
+      );
       return null;
     }
   }
 
   // only call when sure that user has given permission
   FutureOr<void> _getCurrentLocation(
-      GetCurrentLocation event, Emitter<TurnpointState> emit) async {
+    GetCurrentLocation event,
+    Emitter<TurnpointState> emit,
+  ) async {
     Location location = Location();
     double elevation = 0;
     var currentLocation;
@@ -214,74 +245,108 @@ class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
 
     if (currentLocation.altitude != null && currentLocation.altitude == 0) {
       elevation = await _getUSGSElevationAtLocation(
-          currentLocation.latitude ?? 0, currentLocation.longitude ?? 0, emit);
+        currentLocation.latitude ?? 0,
+        currentLocation.longitude ?? 0,
+        emit,
+      );
     } else {
       elevation = currentLocation.altitude;
     }
     // print("location: ${currentLocation.latitude} ${currentLocation.longitude}, elevation(m): ${currentLocation.altitude} ");
-    emit(CurrentLocationState(currentLocation.latitude ?? 0,
-        currentLocation.longitude ?? 0, elevation));
+    emit(
+      CurrentLocationState(
+        currentLocation.latitude ?? 0,
+        currentLocation.longitude ?? 0,
+        elevation,
+      ),
+    );
   }
 
   FutureOr<void> _getElevationAtLatLong(
-      GetElevationAtLatLong event, Emitter<TurnpointState> emit) async {
+    GetElevationAtLatLong event,
+    Emitter<TurnpointState> emit,
+  ) async {
     double elevation;
     elevation = await _getUSGSElevationAtLocation(
-        event.latitude, event.longitude, emit);
+      event.latitude,
+      event.longitude,
+      emit,
+    );
     emit(LatLongElevationState(event.latitude, event.longitude, elevation));
   }
 
   Future<double> _getUSGSElevationAtLocation(
-      double latitude, double longitude, Emitter<TurnpointState> emit) async {
+    double latitude,
+    double longitude,
+    Emitter<TurnpointState> emit,
+  ) async {
     double elevation = 0;
     try {
-      final nationalMap =
-          await repository.getElevationAtLatLongPoint(latitude, longitude);
+      final nationalMap = await repository.getElevationAtLatLongPoint(
+        latitude,
+        longitude,
+      );
       elevation = (double.parse(nationalMap.value ?? "0.0"));
     } catch (e) {
       debugPrint("_getElevationAtLatLong exception: ${e.toString()}");
-      emit(TurnpointErrorState(
-          "Hmmm. An error occurred when getting elevation. Assuming elevation = 0"));
+      emit(
+        TurnpointErrorState(
+          "Hmmm. An error occurred when getting elevation. Assuming elevation = 0",
+        ),
+      );
     }
     return elevation;
   }
 
   // Make sure user has file permissions before calling this method
   FutureOr<void> _downloadTurnpointsToFile(
-      DownloadTurnpointsToFile event, Emitter<TurnpointState> emit) async {
+    DownloadTurnpointsToFile event,
+    Emitter<TurnpointState> emit,
+  ) async {
     List<Turnpoint> turnpoints = [];
     turnpoints.addAll(await repository.getAllTurnpoints());
-     await _writeTurnpointsToFile(turnpoints, emit);
-
+    await _writeTurnpointsToFile(turnpoints, emit);
   }
 
   // Make sure user has file permissions before calling this method
   FutureOr<void> _downloadTurnpointToFile(
-      DownloadTurnpointToFile event, Emitter<TurnpointState> emit) async {
+    DownloadTurnpointToFile event,
+    Emitter<TurnpointState> emit,
+  ) async {
     final List<Turnpoint> turnpoints = <Turnpoint>[]..add(event.turnpoint);
-     await _writeTurnpointsToFile(turnpoints, emit);
+    await _writeTurnpointsToFile(turnpoints, emit);
   }
 
   FutureOr<void> _writeTurnpointsToFile(
-      List<Turnpoint> turnpoints, Emitter<TurnpointState> emit) async {
+    List<Turnpoint> turnpoints,
+    Emitter<TurnpointState> emit,
+  ) async {
     try {
-      String turnpointsFileName = "${turnpoints.length == 1
-              ? ("Turnpoint_${turnpoints[0].code}_")
-              : "Turnpoints_"}${_getCurrentDateAndTime()}.cup";
+      String turnpointsFileName =
+          "${turnpoints.length == 1 ? ("Turnpoint_${turnpoints[0].code}_") : "Turnpoints_"}${_getCurrentDateAndTime()}.cup";
       StringBuffer sb = StringBuffer();
       sb.write(TurnpointUtils.getAllColumnHeaders());
-        turnpoints.forEach((turnpoint) {
-          sb.write(TurnpointUtils.getCupFormattedRecord(turnpoint) +
-              Constants.NEW_LINE);
-        });
+      turnpoints.forEach((turnpoint) {
+        sb.write(
+          TurnpointUtils.getCupFormattedRecord(turnpoint) + Constants.NEW_LINE,
+        );
+      });
 
-       String? filename = await repository.writeTurnpointsToFile(turnpointsFileName, sb.toString(),);
-       if (filename != null) {
-          emit(TurnpointShortMessageState("Turnpoint(s) downloaded to $filename"));
+      String? filename = await repository.writeTurnpointsToFile(
+        turnpointsFileName,
+        sb.toString(),
+      );
+      if (filename != null) {
+        emit(
+          TurnpointShortMessageState("Turnpoint(s) downloaded to $filename"),
+        );
       } else {
-        emit(TurnpointErrorState("Error writing turnpoints to Downloads or app directory"));
+        emit(
+          TurnpointErrorState(
+            "Error writing turnpoints to Downloads or app directory",
+          ),
+        );
       }
-
     } catch (e) {
       emit(TurnpointErrorState("Error on writing turnpoints to file"));
       debugPrint("Error on writing turnpoints to file: ${e.toString()}");
@@ -296,17 +361,46 @@ class TurnpointBloc extends Bloc<TurnpointEvent, TurnpointState> {
 
   // import turnpoints from file in Download directory
   FutureOr<void> _importTurnpointsFromFile(
-      ImportTurnpointsFromFileEvent event, Emitter<TurnpointState> emit) async {
+    ImportTurnpointsFromFileEvent event,
+    Emitter<TurnpointState> emit,
+  ) async {
     try {
-      List<Turnpoint> turnpoints =
-          await repository.importTurnpointsFromFile(event.turnpointFile);
+      emit(TurnpointsInitialState());
+      List<Turnpoint> turnpoints = await repository.importTurnpointsFromFile(
+        event.turnpointFile,
+      );
       emit(
-          TurnpointShortMessageState("${turnpoints.length} turnpoints loaded"));
-      emit(TurnpointFilesFoundState(turnpointFiles));
+        TurnpointShortMessageState("${turnpoints.length} turnpoints loaded"),
+      );
+      await _getCupStylesIfNeeded();
+      emit(TurnpointsLoadedState(turnpoints, TurnpointUtils.getCupStyles()));
     } catch (e) {
       print(e.toString());
       emit(TurnpointErrorState(e.toString()));
     }
   }
 
+  FutureOr<void> _getTurnpointsFromTurnpointManagerForRegion(
+    GetTurnpointsFromTurnpointManagerForRegionEvent event,
+    Emitter<TurnpointState> emit,
+  ) async {
+    emit(TurnpointsInitialState());
+    try {
+      LatLngBounds latLngBounds = event.latLngBounds;
+      List<Turnpoint> turnpoints = await repository
+          .importTurnpointsFromTurnpointManagerForBounds(
+            south: latLngBounds.south,
+            west: latLngBounds.west,
+            north: latLngBounds.north,
+            east: latLngBounds.east,
+          );
+      emit(
+        TurnpointShortMessageState("${turnpoints.length} turnpoints loaded"),
+      );
+      await _loadAllTurnpoints(emit);
+    } catch (e) {
+      print(e.toString());
+      emit(TurnpointErrorState(e.toString()));
+    }
+  }
 }

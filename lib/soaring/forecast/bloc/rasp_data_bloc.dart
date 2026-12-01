@@ -65,6 +65,7 @@ class RaspDataBloc extends Bloc<RaspDataEvent, RaspDataState> {
     on<ListTypesOfForecastsEvent>(_listTypesOfForecasts);
     on<CheckIfForecastRefreshNeededEvent>(_checkIfForecastRefreshNeeded);
     on<RaspDisplayOptionsEvent>(_processRaspDisplayOptionsEvent);
+    on<DisplayTurnpointsIfNecessaryEvent>(_displayTurnpointsIfNecessary);
   }
 
   Future<void> _processInitialRaspRegionEvent(
@@ -499,4 +500,13 @@ class RaspDataBloc extends Bloc<RaspDataEvent, RaspDataState> {
       await _listTypesOfForecasts(event, emit);
     }
   }
+
+
+  FutureOr<void> _displayTurnpointsIfNecessary(DisplayTurnpointsIfNecessaryEvent event, Emitter<RaspDataState> emit) async {
+    // see if display turnpoints is true, if so list of turnpoints
+    if (_displayTurnpoints) {
+      await _emitTurnpoints(emit);
+    }
+  }
+
 }

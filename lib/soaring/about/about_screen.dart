@@ -63,22 +63,18 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 
   Widget _getBody() {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [_displayVersion(), _getAboutText()],
-    );
-  }
-
-  Widget _displayVersion() {
     return Padding(
       padding: const EdgeInsets.all(8.0),
-      child: _getVersionText(),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [_displayVersion(), _getAboutText()],
+      ),
     );
   }
 
-  FutureBuilder<PackageInfo> _getVersionText() {
+  FutureBuilder<PackageInfo> _displayVersion() {
     return FutureBuilder<PackageInfo>(
         future: _queryPackageInfo(),
         builder: (BuildContext context, AsyncSnapshot<PackageInfo> snapshot) {

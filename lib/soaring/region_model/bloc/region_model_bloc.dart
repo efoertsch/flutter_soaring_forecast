@@ -55,6 +55,7 @@ class RegionModelBloc extends Bloc<RegionModelEvent, RegionModelState> {
     on<RegionDisplayOptionsEvent>(_processRegionDisplayOptionsEvent);
     on<EstimatedTaskStartupEvent>(_processEstimatedTaskStartupEvent);
     on<ForecastHourSyncEvent>(_processForecastHourSyncEvent);
+    on<RegionBoundsEvent>(_processRegionBoundsEvent);
   }
 
   // I am sure this logic to find the appropriate model/dates/times/center/bounds etc.
@@ -463,5 +464,9 @@ class RegionModelBloc extends Bloc<RegionModelEvent, RegionModelState> {
   FutureOr<void> _processForecastHourSyncEvent(
       ForecastHourSyncEvent event, Emitter<RegionModelState> emit) {
     _selectedForecastTimeIndex = event.selectedTimeIndex;
+  }
+
+  FutureOr<void> _processRegionBoundsEvent(RegionBoundsEvent event, Emitter<RegionModelState> emit) {
+    _emitRegionBounds(emit);
   }
 }
