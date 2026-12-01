@@ -940,52 +940,69 @@ class Repository {
 
   //TODO clean up code
   Future<String?> _getSUAForApp(String region) async {
-    String? sua = null;
-    // See if SUA on device and send it if found
-    String? oldSuaFilename = await _seeIfRegionSuaFileExists(region);
-    if (oldSuaFilename != null) {
-      sua = await _readAppDocFile(oldSuaFilename);
-      debugPrint("Found existing sua file $oldSuaFilename in app directory");
-    } else {
-      debugPrint(
-        "No sua file related to region $region found in app directory",
+    // 1. Get list of filenames for the region
+    final existingSuaFiles = await _getListOfRegionSuaFileNames(region);
+    if (existingSuaFiles.isNotEmpty) {
+      for (String filename in existingSuaFiles) {
+        debugPrint("existingSuaFiles: $filename");
+      }
+    };
+    // 2. Save old file name if matching region and ending in .geojson
+    String? oldSuaFilename = existingSuaFiles.firstWhereOrNull(
+      (name) => name.startsWith(region) && name.endsWith('.geojson'),
+    );
+    debugPrint("oldSuaFilename: $oldSuaFilename");
+    // 3. Get current sua file name from server
+    String? currentSuaFileName = await _getCurrentSUAFileNameForRegion(region);
+    debugPrint("currentSuaFileName:${currentSuaFileName != null ? currentSuaFileName : " none found on server!"}");
+
+    if (currentSuaFileName == null) {
+      if (oldSuaFilename != null) {
+        debugPrint("returning sua from oldSuaFilename: $oldSuaFilename");
+        return await _readAppDocFile(oldSuaFilename);
+      }
+      return null;
+    }
+
+    final expectedFileName = '${region}_$currentSuaFileName';
+
+    // 4. If file name is the same, return the file using _readAppDocFile
+    if (oldSuaFilename != null &&
+        (oldSuaFilename == expectedFileName ||
+            oldSuaFilename.endsWith(expectedFileName))) {
+      debugPrint("No updated SUA so returning old file: $oldSuaFilename");
+      return await _readAppDocFile(oldSuaFilename);
+    }
+
+    // 5. If file name is different, download new file
+    debugPrint("Have updated SUA file: $currentSuaFileName");
+    try {
+      String? newSua = await _raspOptionsClient.downloadSuaFile(
+        currentSuaFileName,
       );
-    }
-    // Now see if newer SUA available
-    String? suaFileName = await _getCurrentSUAFileNameForRegion(region);
-    if (suaFileName != null) {
-      try {
-        if (oldSuaFilename == null ||
-            (!(oldSuaFilename).endsWith(region + '_' + (suaFileName ?? "")))) {
-          debugPrint(
-            "Need to get SUA file from server (no sua on device or new file available",
-          );
-          // so get details from server
-          String? newSua = await _raspOptionsClient.downloadSuaFile(
-            suaFileName,
-          );
-          // and if OK save them to file
-          if (newSua != null) {
-            await _writeStringToAppDocsFile(region + '_' + suaFileName, newSua);
-            // and delete the old file
-            if (oldSuaFilename != null) {
-              await _deleteFileFromAppDocsDirectory(oldSuaFilename);
-            }
-            sua = newSua;
-          }
+      if (newSua != null && newSua.isNotEmpty) {
+        // Note new sua filename has region added as suffix
+        debugPrint("Saving new SUA file: $expectedFileName");
+        await _writeStringToAppDocsFile(expectedFileName, newSua);
+
+        // and delete any old sua files for that region (should just be 1, but in case of
+        // bugs and have multiples...)
+        for (var fileName in existingSuaFiles) {
+          debugPrint("Deleting old SUA file: $fileName");
+          await _deleteFileFromAppDocsDirectory(fileName);
         }
-      } catch (e) {
-        // some error maybe no SUA files, or region not in list of sua files
-        // ignoring
-        debugPrint("Exception when getting sua file: ${e.toString()}");
+        return newSua;
       }
-      if (sua != null) {
-        //debugPrint("returning sua: ${sua}");
-      } else {
-        debugPrint("No SUA found");
-      }
+    } catch (e) {
+      debugPrint("Error downloading SUA file for $region: ${e.toString()}");
     }
-    return sua;
+    // Fallback to old file if download failed or returned no data
+    if (oldSuaFilename != null) {
+      debugPrint("Something happened to returning old file: $oldSuaFilename");
+      return await _readAppDocFile(oldSuaFilename);
+    }
+
+    return null;
   }
 
   //Always get file from server
@@ -1064,6 +1081,29 @@ class Repository {
     }
     return fileName;
   }
+
+  Future<List<String>> _getListOfRegionSuaFileNames(String region) async {
+    if (kIsWasm) return [];
+    List<String> suaFileNames = [];
+    try {
+      String path = await _getAppDocsPath();
+      final dir = Directory(path);
+      final List<FileSystemEntity> files = await dir.list().toList();
+      for (var file in files) {
+        if (file is File) {
+          String name = basename(file.path);
+          if (name.startsWith(region + "_") && name.endsWith('.geojson')) {
+            suaFileNames.add(name);
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint("Error getting SUA file names for $region: $e");
+    }
+    return suaFileNames;
+  }
+
+
 
   Future<void> _deleteFileFromAppDocsDirectory(String filename) async {
     if (kIsWasm) return;

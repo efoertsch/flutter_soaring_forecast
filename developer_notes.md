@@ -1,3 +1,44 @@
+Using NGROK to redirect app web request to my local Drupal server to test access to needed Soaringforecast files
+    1. Installed NGROK on mac
+            brew install --cask ngrok
+    2. Signed up for NGROK free account and created auth token, then applied that on mac
+            ngrok config add-authtoken xxxxxxxxx
+    3. Create endpoint in NGROK 'Forward to a service running on a machine'
+        My server https://drupal-gbsc.ddev.site:33000/  
+    4. DDEV has built in ngrok integration. In terminal window run
+        ddev share
+
+
+
+Creating new/updated SUA files
+Installed OpenAir parser to convert sua files in OpenAir format from WorldWide Turnpoint Exchange to geojson format.
+        mkdir openair-project && cd openair-project
+        npm init -y
+        npm install @openaip/openair-parser
+
+    To run the parser:
+    cd openair-project
+    node ./node_modules/@openaip/openair-parser/dist/cli.js \
+            --version 1.0
+            --input-filepath ~/Downloads/strlng35.txt \
+            --output-filepath ~/Downloads/sterling9_sua.geojson    //Increase file number and update sua_regions.json to match
+
+    Various terminalogy may be needed to updated files to get parser to successfully convert to geojson.
+    Regex changes where made in Geany editor
+	    •  AL SFC   -> AL GND
+	    • AL 4300 MSL or AH 4300 MSL  -> 4300ft AMSL or AH 4300ft AMSL  
+                regex  - ((?:AH|AL)\s+\d+)\s*MSL   \1ft AMSL
+         AH 4000MSL -> AH 4000ft MSL     
+                 ((?:AH|AL)\s+\d+)(AGL)   \1ft \2
+        AH 10000AGL -> AH 10000ft AGL
+                ((?:AH|AL)\s+\d+)\s*AGL         \1ft AGL
+
+        AN UNLIM  ->  AH UNL
+    
+    Remember to update sua_regions.json to match new sua file names.
+    Upload sua_regions.json and .geojson files to   .../soaringforecast directory on server
+
+
 Web - WIP
 1.  To run app on Chrome browser you need to disable CORS and run with the same port number
     so the drift database will not be recreated each time

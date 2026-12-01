@@ -16,11 +16,11 @@ const String RASP_BASE_URL = BASE_URL + 'rasp/';
 //const String BASE_URL = 'http://192.168.1.15/';    // Remember to rebuild api calls
 //const String RASP_BASE_URL ='http://192.168.1.15/';
 const String SOARINGFORECAST_RELATIVE_ENDPOINT = 'soaringforecast/';
-const String SOARINGFORECAST_URL = BASE_URL + SOARINGFORECAST_RELATIVE_ENDPOINT;
-//const String SOARINGFORECAST_URL =
-//    'https://prelaw-squiggly-moneybags.ngrok-free.dev/' +
-//    SOARINGFORECAST_RELATIVE_ENDPOINT;
-//
+//const String SOARINGFORECAST_URL = BASE_URL + SOARINGFORECAST_RELATIVE_ENDPOINT;
+const String SOARINGFORECAST_URL =
+    'https://prelaw-squiggly-moneybags.ngrok-free.dev/' +
+    SOARINGFORECAST_RELATIVE_ENDPOINT;
+
 //const String RASP_OPTIONS_BASE_URL = BASE_URL + '/soaringforecast/';
 
 const String AIRPORT_FILE_NAME = 'airports.csv';
