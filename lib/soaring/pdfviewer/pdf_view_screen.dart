@@ -45,7 +45,7 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
     );
   }
 
-  // using exmaple from https://enoiu.com/en/app-develop/flutter-search-function/#
+  // using example from https://enoiu.com/en/app-develop/flutter-search-function/#
   // for search
   AppBar _getAppBar() {
     return AppBar(

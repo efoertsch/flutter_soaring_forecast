@@ -332,7 +332,7 @@ class WxBriefBloc extends Bloc<WxBriefEvent, WxBriefState> {
     final filePath = await repository.writeWxBriefToDirectory("WxBrief.pdf", bytes);
     // filePath is MediaStore name. Convert to file path
     if (filePath == null) {
-      // send error
+      emit(WxBriefErrorState("Error in creating WxBrief PDF."));
     } else {
       emit(WxBriefPdfDocState(filePath));
     }

@@ -18,12 +18,12 @@ import 'package:flutter_map/src/geo/latlng_bounds.dart';
 import 'package:flutter_soaring_forecast/auth/secrets.dart';
 import 'package:flutter_soaring_forecast/soaring/app/constants.dart'
     show
-        DisplayUnits,
-        PreferenceOption,
-        RASP_BASE_URL,
-        RaspDisplayOptions,
-        WxBriefBriefingRequest,
-        WxBriefTypeOfBrief;
+    DisplayUnits,
+    PreferenceOption,
+    RASP_BASE_URL,
+    RaspDisplayOptions,
+    WxBriefBriefingRequest,
+    WxBriefTypeOfBrief;
 import 'package:flutter_soaring_forecast/soaring/drift/app_database.dart';
 import 'package:flutter_soaring_forecast/soaring/drift/task/tasks.dart';
 import 'package:flutter_soaring_forecast/soaring/drift/taskturnpoint/task_turnpoints.dart';
@@ -214,10 +214,8 @@ class Repository {
   }
 
   // Date in yyyy-mm-dd format
-  Future<ForecastModels> getForecastModelsForRegionAndDate(
-    String regionName,
-    String date,
-  ) async {
+  Future<ForecastModels> getForecastModelsForRegionAndDate(String regionName,
+      String date,) async {
     return await _raspClient.getForecastModels(regionName, date);
   }
 
@@ -326,15 +324,13 @@ class Repository {
    * @param forecasts - a space separated list of forecast types
    * @return
    */
-  Future<HttpResponse> getLatLngForecast(
-    String region,
-    String date,
-    String model,
-    String time,
-    String lat,
-    String lon,
-    String forecasts,
-  ) {
+  Future<HttpResponse> getLatLngForecast(String region,
+      String date,
+      String model,
+      String time,
+      String lat,
+      String lon,
+      String forecasts,) {
     final String contentType = "application/x-www-form-urlencoded";
     return _raspClient.getLatLongPointForecast(
       contentType,
@@ -360,15 +356,13 @@ class Repository {
   */
   // Got error when putting Content-type in @Headers annotation
 
-  Future<HttpResponse<String>> getDaysForecastForLatLong(
-    String region,
-    String date,
-    String model,
-    String times,
-    String lat,
-    String lon,
-    String params,
-  ) {
+  Future<HttpResponse<String>> getDaysForecastForLatLong(String region,
+      String date,
+      String model,
+      String times,
+      String lat,
+      String lon,
+      String params,) {
     final String contentType = "application/x-www-form-urlencoded";
     final responseBody = _raspClient.getDaysForecastForLatLong(
       contentType,
@@ -384,58 +378,56 @@ class Repository {
     return responseBody;
   }
 
-  Future<EstimatedFlightSummary?> getEstimatedFlightSummary(
-    String region,
-    String date,
-    String model,
-    String grid,
-    String time,
-    String glider,
-    double polarFactor,
-    String polarCoefficients,
-    double thermalSinkRate,
-    double thermalMultipler,
-    String turnpoints,
-  ) async {
+  Future<EstimatedFlightSummary?> getEstimatedFlightSummary(String region,
+      String date,
+      String model,
+      String grid,
+      String time,
+      String glider,
+      double polarFactor,
+      String polarCoefficients,
+      double thermalSinkRate,
+      double thermalMultipler,
+      String turnpoints,) async {
     EstimatedFlightSummary? optimalFlightSummary;
     final String contentType = "application/x-www-form-urlencoded";
     await _raspClient
         .getEstimatedFlightAverages(
-          contentType,
-          region,
-          date,
-          model,
-          grid,
-          time,
-          glider,
-          polarFactor,
-          polarCoefficients,
-          thermalSinkRate,
-          thermalMultipler,
-          turnpoints,
-        )
+      contentType,
+      region,
+      date,
+      model,
+      grid,
+      time,
+      glider,
+      polarFactor,
+      polarCoefficients,
+      thermalSinkRate,
+      thermalMultipler,
+      turnpoints,
+    )
         .then((httpResponse) {
-          if (httpResponse.response.statusCode! >= 200 &&
-              httpResponse.response.statusCode! < 300 &&
-              httpResponse.data.length > 0 &&
-              httpResponse.data.substring(0, 1) == "{") {
-            debugPrint(" httpResponse: " + httpResponse.data);
-            optimalFlightSummary = EstimatedFlightSummary.fromJson(
-              jsonDecode(httpResponse.data),
-            );
-          } else {
-            if (httpResponse.data.length > 0) {
-              var summary = RouteSummary(error: httpResponse.data);
-              optimalFlightSummary = EstimatedFlightSummary(
-                routeSummary: summary,
-              );
-            }
-          }
-        })
+      if (httpResponse.response.statusCode! >= 200 &&
+          httpResponse.response.statusCode! < 300 &&
+          httpResponse.data.length > 0 &&
+          httpResponse.data.substring(0, 1) == "{") {
+        debugPrint(" httpResponse: " + httpResponse.data);
+        optimalFlightSummary = EstimatedFlightSummary.fromJson(
+          jsonDecode(httpResponse.data),
+        );
+      } else {
+        if (httpResponse.data.length > 0) {
+          var summary = RouteSummary(error: httpResponse.data);
+          optimalFlightSummary = EstimatedFlightSummary(
+            routeSummary: summary,
+          );
+        }
+      }
+    })
         .catchError((onError) {
-          var summary = RouteSummary(error: onError.toString());
-          optimalFlightSummary = EstimatedFlightSummary(routeSummary: summary);
-        });
+      var summary = RouteSummary(error: onError.toString());
+      optimalFlightSummary = EstimatedFlightSummary(routeSummary: summary);
+    });
     return optimalFlightSummary;
   }
 
@@ -479,8 +471,7 @@ class Repository {
 
   // ----------- Get RASP forecast images -----------------------
   Future<SoaringForecastImage> getRaspForecastImageByUrl(
-    SoaringForecastImage soaringForecastImage,
-  ) async {
+      SoaringForecastImage soaringForecastImage,) async {
     String fullUrl = RASP_BASE_URL + soaringForecastImage.imageUrl;
     Image image;
     if (kIsWasm) {
@@ -493,14 +484,12 @@ class Repository {
     return Future<SoaringForecastImage>.value(soaringForecastImage);
   }
 
-  Future<Image> getRaspForecastImageByParms(
-    String regionName,
-    String forecastDate,
-    String model,
-    String forecastType,
-    String forecastTime,
-    String imageType,
-  ) async {
+  Future<Image> getRaspForecastImageByParms(String regionName,
+      String forecastDate,
+      String model,
+      String forecastType,
+      String forecastTime,
+      String imageType,) async {
     return getRaspForecastImage(
       RASP_BASE_URL +
           "/$regionName/$forecastDate/$model/$forecastType.$forecastTime}local.d2.$imageType.png",
@@ -629,8 +618,7 @@ class Repository {
   }
 
   Future<List<Turnpoint>> getTurnpointsWithinBounds(
-    LatLngBounds latLngBounds,
-  ) async {
+      LatLngBounds latLngBounds,) async {
     // key comes from settings.json
     final landableOnly = await getGenericBool(
       key: "DISPLAY_LANDABLE_TURNPOINTS",
@@ -667,10 +655,8 @@ class Repository {
         : Colors.red;
   }
 
-  Future<String?> writeTurnpointsToFile(
-    String turnpointsFileName,
-    String turnpointData,
-  ) async {
+  Future<String?> writeTurnpointsToFile(String turnpointsFileName,
+      String turnpointData,) async {
     if (kIsWasm || !Platform.isAndroid) {
       String? fileuri = await FileSaver.instance.saveAs(
         name: turnpointsFileName,
@@ -681,7 +667,9 @@ class Repository {
         mimeType: MimeType.other,
         // subfolder: "SoaringForecast", // optional: Download/My App/report.pdf
       );
-      return (fileuri != null) ? fileuri.split("/").last : null;
+      return (fileuri != null) ? fileuri
+          .split("/")
+          .last : null;
     } else {
       // Should only be Android
       String? fileuri = await FileSaver.instance.saveToDownloads(
@@ -701,10 +689,8 @@ class Repository {
   }
 
   //
-  Future<String?> getFileNameFromContentUri(
-    String uriString,
-    bool returnFullPath,
-  ) async {
+  Future<String?> getFileNameFromContentUri(String uriString,
+      bool returnFullPath,) async {
     if (kIsWasm) return null;
     final mediaStore = AndroidMediaStore.instance;
     try {
@@ -737,11 +723,9 @@ class Repository {
   }
 
 
-
   // eg from https://soaringweb.org/TP/Sterling/Sterling,%20Massachusetts%202021%20SeeYou.cup
   Future<List<Turnpoint>> importTurnpointsFromTurnpointExchange(
-    String endUrl,
-  ) async {
+      String endUrl,) async {
     List<Turnpoint> turnpoints = [];
     turnpoints.addAll(
       await TurnpointsImporter.getTurnpointsFromTurnpointExchange(endUrl),
@@ -751,7 +735,8 @@ class Repository {
     return turnpoints;
   }
 
-  Future<List<Turnpoint>> importTurnpointsFromFile(PlatformFile turnpointFile) async {
+  Future<List<Turnpoint>> importTurnpointsFromFile(
+      PlatformFile turnpointFile) async {
     List<Turnpoint> turnpoints = [];
     turnpoints.addAll(
       await TurnpointsImporter.getTurnpointsFromFile(turnpointFile),
@@ -765,8 +750,9 @@ class Repository {
       {required double south, required double west, required double north, required double east}) async {
     List<Turnpoint> turnpoints = [];
     turnpoints.addAll(
-      await TurnpointManagerDownloader().downloadTurnpointsForBounds(south: south,
-          west: west, north: north, east: east)
+        await TurnpointManagerDownloader().downloadTurnpointsForBounds(
+            south: south,
+            west: west, north: north, east: east)
     );
     var numberInserted = await insertAllTurnpoints(turnpoints);
     debugPrint("Number inserted from TurnpointManager: $numberInserted ");
@@ -887,8 +873,7 @@ class Repository {
   }
 
   FutureOr<void> saveRaspDisplayOptions(
-    List<PreferenceOption> displayOptions,
-  ) async {
+      List<PreferenceOption> displayOptions,) async {
     RaspDisplayOptions.forEach((option) async {
       saveRaspDisplayOption(option);
     });
@@ -899,10 +884,8 @@ class Repository {
   }
 
   // ---- USGS calls --------------------------------------------------
-  Future<NationalMap> getElevationAtLatLongPoint(
-    double latitude,
-    double longitude,
-  ) {
+  Future<NationalMap> getElevationAtLatLongPoint(double latitude,
+      double longitude,) {
     if (_usgsClient == null) {
       _usgsClient = UsgsClient(_dio);
     }
@@ -949,12 +932,14 @@ class Repository {
     };
     // 2. Save old file name if matching region and ending in .geojson
     String? oldSuaFilename = existingSuaFiles.firstWhereOrNull(
-      (name) => name.startsWith(region) && name.endsWith('.geojson'),
+          (name) => name.startsWith(region) && name.endsWith('.geojson'),
     );
     debugPrint("oldSuaFilename: $oldSuaFilename");
     // 3. Get current sua file name from server
     String? currentSuaFileName = await _getCurrentSUAFileNameForRegion(region);
-    debugPrint("currentSuaFileName:${currentSuaFileName != null ? currentSuaFileName : " none found on server!"}");
+    debugPrint("currentSuaFileName:${currentSuaFileName != null
+        ? currentSuaFileName
+        : " none found on server!"}");
 
     if (currentSuaFileName == null) {
       if (oldSuaFilename != null) {
@@ -1071,8 +1056,8 @@ class Repository {
         files
             .singleWhere(
               (file) => file is File && fileEndsWith.hasMatch(file.path),
-              orElse: () => null,
-            )!
+          orElse: () => null,
+        )!
             .path,
       );
       // debugPrint("SUA file found: $fileName");
@@ -1102,7 +1087,6 @@ class Repository {
     }
     return suaFileNames;
   }
-
 
 
   Future<void> _deleteFileFromAppDocsDirectory(String filename) async {
@@ -1241,10 +1225,8 @@ class Repository {
     saveGenericBool(key: _WX_BRIEF_SHOW_AUTH_SCREEN, value: displayDisclaimer);
   }
 
-  Future<List<BriefingOption>> getWxBriefProductCodes(
-    selectedBriefingRequest,
-    WxBriefTypeOfBrief selectedTypeOfBrief,
-  ) async {
+  Future<List<BriefingOption>> getWxBriefProductCodes(selectedBriefingRequest,
+      WxBriefTypeOfBrief selectedTypeOfBrief,) async {
     String filename = "";
     if (selectedBriefingRequest == WxBriefBriefingRequest.AREA_REQUEST) {
       filename = "wxbrief_ab_product_codes.csv";
@@ -1255,9 +1237,8 @@ class Repository {
   }
 
   Future<List<BriefingOption>> getWxBriefNGBV2TailoringOptions(
-    WxBriefBriefingRequest selectedBriefingRequest,
-    WxBriefTypeOfBrief selectedTypeOfBrief,
-  ) async {
+      WxBriefBriefingRequest selectedBriefingRequest,
+      WxBriefTypeOfBrief selectedTypeOfBrief,) async {
     String filename = "";
     if (selectedBriefingRequest == WxBriefBriefingRequest.AREA_REQUEST) {
       filename = "wxbrief_ab_ngbv2_options.csv";
@@ -1268,9 +1249,8 @@ class Repository {
   }
 
   Future<List<BriefingOption>> getWxBriefNonNGBV2TailoringOptions(
-    WxBriefBriefingRequest selectedBriefingRequest,
-    WxBriefTypeOfBrief selectedTypeOfBrief,
-  ) async {
+      WxBriefBriefingRequest selectedBriefingRequest,
+      WxBriefTypeOfBrief selectedTypeOfBrief,) async {
     String filename = "";
     if (selectedBriefingRequest == WxBriefBriefingRequest.AREA_REQUEST) {
       filename = "wxbrief_ab_non_ngbv2_options.csv";
@@ -1280,10 +1260,8 @@ class Repository {
     return await getWxBriefingOptions(filename, selectedTypeOfBrief);
   }
 
-  Future<List<BriefingOption>> getWxBriefingOptions(
-    String optionsFileName,
-    WxBriefTypeOfBrief selectedTypeOfBrief,
-  ) async {
+  Future<List<BriefingOption>> getWxBriefingOptions(String optionsFileName,
+      WxBriefTypeOfBrief selectedTypeOfBrief,) async {
     final briefingOptions = <BriefingOption>[];
     String optionsString = await rootBundle.loadString(
       'assets/csv/' + optionsFileName,
@@ -1292,10 +1270,10 @@ class Repository {
     for (int i = 0; i < rowsAsListOfValues.length; ++i) {
       if (i > 0) {
         final briefingOption =
-            await BriefingOption.createBriefingOptionFromCSVDetail(
-              rowsAsListOfValues[i],
-              selectedTypeOfBrief,
-            );
+        await BriefingOption.createBriefingOptionFromCSVDetail(
+          rowsAsListOfValues[i],
+          selectedTypeOfBrief,
+        );
         if (briefingOption != null) {
           briefingOptions.add(briefingOption);
         }
@@ -1305,10 +1283,8 @@ class Repository {
     return briefingOptions;
   }
 
-  Future<One800WxBrief> submitWxBriefBriefingRequest(
-    String parms,
-    WxBriefBriefingRequest selectedBriefingRequest,
-  ) async {
+  Future<One800WxBrief> submitWxBriefBriefingRequest(String parms,
+      WxBriefBriefingRequest selectedBriefingRequest,) async {
     if (_one800WxBriefClient == null) {
       _one800WxBriefClient = One800WxBriefClient(_dio);
     }
@@ -1320,350 +1296,358 @@ class Repository {
     }
   }
 
-  // Currently used to write WxBrief PDF
-  Future<String?> writeWxBriefToDirectory(
-    String fileName,
-    Uint8List bytes,
-  ) async {
-    String? filename = await FileSaver.instance.saveToDownloads(
-      name: fileName,
-      bytes: bytes,
-      // or file / filePath / link
-      fileExtension: "pdf",
-      mimeType: MimeType.pdf,
-      subfolder: "SoaringForecast", // optional: Download/My App/report.pdf
-    );
-    if (filename != null && !kIsWasm) {
-      if (Platform.isAndroid) {
-        return await getFileNameFromContentUri(filename, true);
-      } else {
-        return filename;
-      }
-    }
-  }
-
-  // ----- Shared preferences --------------------------
-  // Make sure keys are unique among calling routines!
-
-  Future<void> ensureSharedPreferences() async {
-    if (sharedPreferences == null) {
-      sharedPreferences = await SharedPreferences.getInstance();
-    }
-  }
-
-  Future<bool> saveGenericString({
-    required String key,
-    required String value,
-  }) async {
-    await ensureSharedPreferences();
-    return await sharedPreferences!.setString(key, value);
-  }
-
-  Future<String> getGenericString({
-    required String key,
-    required String defaultValue,
-  }) async {
-    await ensureSharedPreferences();
-    return await sharedPreferences!.getString(key) ?? defaultValue;
-  }
-
-  Future<bool> _deleteGenericString({required String key}) async {
-    await ensureSharedPreferences();
-    return await sharedPreferences!.remove(key);
-  }
-
-  Future<bool> saveGenericInt({required String key, required int value}) async {
-    await ensureSharedPreferences();
-    return await sharedPreferences!.setInt(key, value);
-  }
-
-  Future<int> getGenericInt({
-    required String key,
-    required int defaultValue,
-  }) async {
-    await ensureSharedPreferences();
-    return await sharedPreferences!.getInt(key) ?? defaultValue;
-  }
-
-  Future<bool> saveGenericDouble({
-    required String key,
-    required double value,
-  }) async {
-    await ensureSharedPreferences();
-    return await sharedPreferences!.setDouble(key, value);
-  }
-
-  Future<double> getGenericDouble({
-    required String key,
-    required double defaultValue,
-  }) async {
-    await ensureSharedPreferences();
-    return await sharedPreferences!.getDouble(key) ?? defaultValue;
-  }
-
-  Future<bool> saveGenericBool({
-    required String key,
-    required bool value,
-  }) async {
-    await ensureSharedPreferences();
-    return await sharedPreferences!.setBool(key, value);
-  }
-
-  Future<bool> getGenericBool({
-    required String key,
-    required bool defaultValue,
-  }) async {
-    await ensureSharedPreferences();
-    final value = await sharedPreferences!.getBool(key);
-    //debugPrint("getGenericBool  key: $key   value: $value");
-    return value ?? defaultValue;
-  }
-
-  // ----- File access -----------------------------------------------
-
-  Future<Directory?> getPublicDownloadsDir() async {
-    if (kIsWasm) return null;
-    // Returns the standard Android Downloads folder
-    if (Platform.isAndroid) {
-      return await getDownloadsDirectory();
-    } else if (Platform.isIOS) {
-      // 1. Get the path to the app's iOS Documents directory
-      final directory = await getApplicationDocumentsDirectory();
-      print('DOCUMENTS PATH: ${directory.path}');
-      return directory;
-    } else //
-      return await getDownloadsDirectory();
-  }
-
-  Future<List<Group>> getSettingOptionsFromAssets() async {
-    if (_settingGroups.isEmpty) {
-      final jsonString = await DefaultAssetBundle.of(
-        _context!,
-      ).loadString('assets/json/settings.json');
-      final settings = settingsFromJson(jsonString);
-      // loop through the settings to assign the saved value (or default)
-      Future.forEach(settings, (group) async {
-        Future.forEach(group.options!, (option) async {
-          if (option.dataType == "bool") {
-            bool savedValue = await getGenericBool(
-              key: option.key,
-              defaultValue: option.optionDefault,
-            );
-            option.savedValue = savedValue;
-          }
-          if (option.dataType == "String") {
-            String savedValue = await getGenericString(
-              key: option.key,
-              defaultValue: option.optionDefault,
-            );
-            option.savedValue = savedValue;
-          }
-        });
-      });
-      _settingGroups.addAll(settings);
-    }
-    return _settingGroups;
-  }
-
-  void storeLocalForecastFavorite(
-    LocalForecastFavorite localForecastFavorite,
-  ) async {
-    await saveGenericString(
-      key: _LOCAL_FORECAST_FAVORITE,
-      value: jsonEncode(localForecastFavorite.toJson()),
-    );
-  }
-
-  Future<LocalForecastFavorite?> getLocateForecastFavorite() async {
-    String favoriteString = await getGenericString(
-      key: _LOCAL_FORECAST_FAVORITE,
-      defaultValue: "",
-    );
-    if (favoriteString.isEmpty) {
+  // Currently used to write WxBrief PDF. For Android or iOS only
+  Future<String?> writeWxBriefToDirectory(String fileName,
+      Uint8List bytes,) async {
+    if (kIsWeb) {
       return null;
-    } else {
-      return LocalForecastFavorite.fromJson(jsonDecode(favoriteString));
     }
-  }
-
-  Future<List<Glider>?> getFullListOfGliders() async {
-    // await _loadFullListOfGliders();
-    await _downloadListOfGliderPolars();
-    return _fullGliderList?.gliders;
-  }
-
-  Future<void> _downloadListOfGliderPolars() async {
-    if (_fullGliderList == null ||
-        _fullGliderList!.gliders == null ||
-        _fullGliderList!.gliders!.length == 0) {
-      var stringJson = await _raspOptionsClient.getGliderPolars();
-      if (stringJson != null) {
-        _fullGliderList = Gliders.fromJson(jsonDecode(stringJson));
-      } else {
-        _fullGliderList = Gliders(gliders: []);
-      }
-    }
-  }
-
-  Future<void> _loadCustomGliders() async {
-    if (_customGliders == null) {
-      final json = await getGenericString(key: _MY_GLIDERS, defaultValue: "");
-      if (json.isNotEmpty) {
-        //Gliders gliders = Gliders.glidersFromJson(json);
-        _customGliders = Gliders.glidersFromJsonString(json);
-      } else {
-        _customGliders = Gliders();
-      }
-    }
-  }
-
-  Future<Gliders> getCustomGliders() async {
-    await _loadCustomGliders();
-    return _customGliders!;
-  }
-
-  Future<void> saveLastSelectedGliderName(String gliderName) async {
-    await saveGenericString(key: _SELECTED_GLIDER, value: gliderName);
-  }
-
-  Future<String> getLastSelectedGliderName() async {
-    return await getGenericString(key: _SELECTED_GLIDER, defaultValue: "");
-  }
-
-  Future<void> saveCustomPolar(Glider customPolar) async {
-    await getCustomGliders();
-    if (_customGliders!.gliders != null) {
-      // remove old entry if there was one
-      _customGliders!.gliders?.removeWhere(
-        (savedGlider) => savedGlider.glider == customPolar.glider,
+    String? filename;
+    if (Platform.isAndroid) {
+      filename = await FileSaver.instance.saveToDownloads(
+        name: fileName,
+        bytes: bytes,
+        // or file / filePath / link
+        fileExtension: "pdf",
+        mimeType: MimeType.pdf,
+        subfolder: "SoaringForecast", // optional: Download/My App/report.pdf
       );
-      // and add updated glider to list
-      _customGliders!.gliders!.add(customPolar);
     } else {
-      // no custom polars at all create list
-      _customGliders!.gliders = <Glider>[customPolar];
-    }
-    await saveGenericString(
-      key: _MY_GLIDERS,
-      value: Gliders.glidersToJsonString(_customGliders!),
-    );
-  }
-
-  Future<Glider?> getCustomGliderPolar(String gliderName) async {
-    await _loadCustomGliders();
-    if (_customGliders!.gliders != null) {
-      return _customGliders!.gliders?.firstWhereOrNull(
-        (polar) => polar.glider == gliderName,
+      filename = await FileSaver.instance.saveFile(
+        name: fileName,
+        bytes: bytes,
+        fileExtension: "pdf",
+        mimeType: MimeType.pdf,
       );
     }
-    return null;
-  }
-
-  Future<({Glider? defaultGlider, Glider? customGlider})>
-  getDefaultAndCustomGliderDetails(String gliderName) async {
-    // if master list not loaded yet load it
-    await _downloadListOfGliderPolars();
-    await _loadCustomGliders();
-    Glider? defaultGlider = _fullGliderList!.gliders?.firstWhereOrNull(
-      (polar) => polar.glider == gliderName,
-    );
-    Glider? customGlider = _customGliders!.gliders?.firstWhereOrNull(
-      (polar) => polar.glider == gliderName,
-    );
-    return (
-      defaultGlider: defaultGlider,
-      customGlider: customGlider ?? defaultGlider?.copyWith(),
-    );
-  }
-
-  /// Polars saved by user, likely customized
-  Future<Gliders?> getSavedPolarList() async {
-    // See if in repository first, if not get from full list
-    String jsonString = await getGenericString(
-      key: _MY_GLIDERS,
-      defaultValue: "",
-    );
-    if (jsonString.isNotEmpty) {
-      final polars = Gliders.glidersFromJsonString(jsonString);
-      return polars;
+    if (filename != null && Platform.isAndroid) {
+      return await getFileNameFromContentUri(filename, true);
+    } else {
+      return filename;
     }
-    return Gliders();
   }
 
-  Future<DisplayUnits> getPolarDisplayUnits() async {
-    String displayUnit = await getGenericString(
-      key: _DISPLAY_UNITS,
-      defaultValue: DisplayUnits.Imperial_kts.toString(),
-    );
-    return _convertDisplayUnitsStringToEnum(displayUnit);
-  }
 
-  DisplayUnits _convertDisplayUnitsStringToEnum(String displayUnits) {
-    return DisplayUnits.values.firstWhereOrNull(
-          (e) => e.toString() == displayUnits,
-        ) ??
-        DisplayUnits.Imperial_kts;
-  }
+// ----- Shared preferences --------------------------
+// Make sure keys are unique among calling routines!
 
-  Future<DisplayUnits> savePolarDisplayUnits(DisplayUnits displayUnits) async {
-    await saveGenericString(
-      key: _DISPLAY_UNITS,
-      value: displayUnits.toString(),
-    );
-    return _convertDisplayUnitsStringToEnum(displayUnits.toString());
-  }
-
-  Future<bool> getDisplayExperimentalEstimatedTaskAlertFlag() async {
-    return await getGenericBool(
-      key: _EXPERIMENTAL_ESTIMATED_FLIGHT_FLAG,
-      defaultValue: true,
-    );
-  }
-
-  Future<void> saveDisplayExperimentalEstimatedTaskFlag(bool flag) async {
-    await saveGenericBool(
-      key: _EXPERIMENTAL_ESTIMATED_FLIGHT_FLAG,
-      value: flag,
-    );
-  }
-
-  Future<bool> getDisplayXCSoarValues() async {
-    return await getGenericBool(
-      key: _DISPLAY_XCSOAR_VALUES,
-      defaultValue: false,
-    );
-  }
-
-  Future<bool> saveDisplayXCSoarValues(bool display) async {
-    return await saveGenericBool(key: _DISPLAY_XCSOAR_VALUES, value: display);
-  }
-
-  Future<bool> getDoNotShowPolarHelp() async {
-    return await getGenericBool(key: _SHOW_POLAR_HELP, defaultValue: false);
-  }
-
-  Future<bool> saveDoNotShowPolarHelp(bool display) async {
-    return await saveGenericBool(key: _SHOW_POLAR_HELP, value: display);
-  }
-
-  Future<bool> getDisplayEstimatedFlightButton() async {
-    return await getGenericBool(
-      key: _SHOW_ESTIMATED_FLIGHT_BUTTON,
-      defaultValue: true,
-    );
-  }
-
-  Future<bool> getShowEstimatedFlightExperimentalText() async {
-    return await getGenericBool(
-      key: _SHOW_ESTIMATED_FLIGHT_EXPERIMENTAL_TEXT,
-      defaultValue: true,
-    );
-  }
-
-  Future<bool> saveShowEstimatedFlightExperimentalText(bool show) async {
-    return await saveGenericBool(
-      key: _SHOW_ESTIMATED_FLIGHT_EXPERIMENTAL_TEXT,
-      value: show,
-    );
+Future<void> ensureSharedPreferences() async {
+  if (sharedPreferences == null) {
+    sharedPreferences = await SharedPreferences.getInstance();
   }
 }
+
+Future<bool> saveGenericString({
+  required String key,
+  required String value,
+}) async {
+  await ensureSharedPreferences();
+  return await sharedPreferences!.setString(key, value);
+}
+
+Future<String> getGenericString({
+  required String key,
+  required String defaultValue,
+}) async {
+  await ensureSharedPreferences();
+  return await sharedPreferences!.getString(key) ?? defaultValue;
+}
+
+Future<bool> _deleteGenericString({required String key}) async {
+  await ensureSharedPreferences();
+  return await sharedPreferences!.remove(key);
+}
+
+Future<bool> saveGenericInt({required String key, required int value}) async {
+  await ensureSharedPreferences();
+  return await sharedPreferences!.setInt(key, value);
+}
+
+Future<int> getGenericInt({
+  required String key,
+  required int defaultValue,
+}) async {
+  await ensureSharedPreferences();
+  return await sharedPreferences!.getInt(key) ?? defaultValue;
+}
+
+Future<bool> saveGenericDouble({
+  required String key,
+  required double value,
+}) async {
+  await ensureSharedPreferences();
+  return await sharedPreferences!.setDouble(key, value);
+}
+
+Future<double> getGenericDouble({
+  required String key,
+  required double defaultValue,
+}) async {
+  await ensureSharedPreferences();
+  return await sharedPreferences!.getDouble(key) ?? defaultValue;
+}
+
+Future<bool> saveGenericBool({
+  required String key,
+  required bool value,
+}) async {
+  await ensureSharedPreferences();
+  return await sharedPreferences!.setBool(key, value);
+}
+
+Future<bool> getGenericBool({
+  required String key,
+  required bool defaultValue,
+}) async {
+  await ensureSharedPreferences();
+  final value = await sharedPreferences!.getBool(key);
+  //debugPrint("getGenericBool  key: $key   value: $value");
+  return value ?? defaultValue;
+}
+
+// ----- File access -----------------------------------------------
+
+Future<Directory?> getPublicDownloadsDir() async {
+  if (kIsWasm) return null;
+  // Returns the standard Android Downloads folder
+  if (Platform.isAndroid) {
+    return await getDownloadsDirectory();
+  } else if (Platform.isIOS) {
+    // 1. Get the path to the app's iOS Documents directory
+    final directory = await getApplicationDocumentsDirectory();
+    print('DOCUMENTS PATH: ${directory.path}');
+    return directory;
+  } else //
+    return await getDownloadsDirectory();
+}
+
+Future<List<Group>> getSettingOptionsFromAssets() async {
+  if (_settingGroups.isEmpty) {
+    final jsonString = await DefaultAssetBundle.of(
+      _context!,
+    ).loadString('assets/json/settings.json');
+    final settings = settingsFromJson(jsonString);
+    // loop through the settings to assign the saved value (or default)
+    Future.forEach(settings, (group) async {
+      Future.forEach(group.options!, (option) async {
+        if (option.dataType == "bool") {
+          bool savedValue = await getGenericBool(
+            key: option.key,
+            defaultValue: option.optionDefault,
+          );
+          option.savedValue = savedValue;
+        }
+        if (option.dataType == "String") {
+          String savedValue = await getGenericString(
+            key: option.key,
+            defaultValue: option.optionDefault,
+          );
+          option.savedValue = savedValue;
+        }
+      });
+    });
+    _settingGroups.addAll(settings);
+  }
+  return _settingGroups;
+}
+
+void storeLocalForecastFavorite(
+    LocalForecastFavorite localForecastFavorite,) async {
+  await saveGenericString(
+    key: _LOCAL_FORECAST_FAVORITE,
+    value: jsonEncode(localForecastFavorite.toJson()),
+  );
+}
+
+Future<LocalForecastFavorite?> getLocateForecastFavorite() async {
+  String favoriteString = await getGenericString(
+    key: _LOCAL_FORECAST_FAVORITE,
+    defaultValue: "",
+  );
+  if (favoriteString.isEmpty) {
+    return null;
+  } else {
+    return LocalForecastFavorite.fromJson(jsonDecode(favoriteString));
+  }
+}
+
+Future<List<Glider>?> getFullListOfGliders() async {
+  // await _loadFullListOfGliders();
+  await _downloadListOfGliderPolars();
+  return _fullGliderList?.gliders;
+}
+
+Future<void> _downloadListOfGliderPolars() async {
+  if (_fullGliderList == null ||
+      _fullGliderList!.gliders == null ||
+      _fullGliderList!.gliders!.length == 0) {
+    var stringJson = await _raspOptionsClient.getGliderPolars();
+    if (stringJson != null) {
+      _fullGliderList = Gliders.fromJson(jsonDecode(stringJson));
+    } else {
+      _fullGliderList = Gliders(gliders: []);
+    }
+  }
+}
+
+Future<void> _loadCustomGliders() async {
+  if (_customGliders == null) {
+    final json = await getGenericString(key: _MY_GLIDERS, defaultValue: "");
+    if (json.isNotEmpty) {
+      //Gliders gliders = Gliders.glidersFromJson(json);
+      _customGliders = Gliders.glidersFromJsonString(json);
+    } else {
+      _customGliders = Gliders();
+    }
+  }
+}
+
+Future<Gliders> getCustomGliders() async {
+  await _loadCustomGliders();
+  return _customGliders!;
+}
+
+Future<void> saveLastSelectedGliderName(String gliderName) async {
+  await saveGenericString(key: _SELECTED_GLIDER, value: gliderName);
+}
+
+Future<String> getLastSelectedGliderName() async {
+  return await getGenericString(key: _SELECTED_GLIDER, defaultValue: "");
+}
+
+Future<void> saveCustomPolar(Glider customPolar) async {
+  await getCustomGliders();
+  if (_customGliders!.gliders != null) {
+    // remove old entry if there was one
+    _customGliders!.gliders?.removeWhere(
+          (savedGlider) => savedGlider.glider == customPolar.glider,
+    );
+    // and add updated glider to list
+    _customGliders!.gliders!.add(customPolar);
+  } else {
+    // no custom polars at all create list
+    _customGliders!.gliders = <Glider>[customPolar];
+  }
+  await saveGenericString(
+    key: _MY_GLIDERS,
+    value: Gliders.glidersToJsonString(_customGliders!),
+  );
+}
+
+Future<Glider?> getCustomGliderPolar(String gliderName) async {
+  await _loadCustomGliders();
+  if (_customGliders!.gliders != null) {
+    return _customGliders!.gliders?.firstWhereOrNull(
+          (polar) => polar.glider == gliderName,
+    );
+  }
+  return null;
+}
+
+Future<({Glider? defaultGlider, Glider? customGlider})>
+getDefaultAndCustomGliderDetails(String gliderName) async {
+  // if master list not loaded yet load it
+  await _downloadListOfGliderPolars();
+  await _loadCustomGliders();
+  Glider? defaultGlider = _fullGliderList!.gliders?.firstWhereOrNull(
+        (polar) => polar.glider == gliderName,
+  );
+  Glider? customGlider = _customGliders!.gliders?.firstWhereOrNull(
+        (polar) => polar.glider == gliderName,
+  );
+  return (
+  defaultGlider: defaultGlider,
+  customGlider: customGlider ?? defaultGlider?.copyWith(),
+  );
+}
+
+/// Polars saved by user, likely customized
+Future<Gliders?> getSavedPolarList() async {
+  // See if in repository first, if not get from full list
+  String jsonString = await getGenericString(
+    key: _MY_GLIDERS,
+    defaultValue: "",
+  );
+  if (jsonString.isNotEmpty) {
+    final polars = Gliders.glidersFromJsonString(jsonString);
+    return polars;
+  }
+  return Gliders();
+}
+
+Future<DisplayUnits> getPolarDisplayUnits() async {
+  String displayUnit = await getGenericString(
+    key: _DISPLAY_UNITS,
+    defaultValue: DisplayUnits.Imperial_kts.toString(),
+  );
+  return _convertDisplayUnitsStringToEnum(displayUnit);
+}
+
+DisplayUnits _convertDisplayUnitsStringToEnum(String displayUnits) {
+  return DisplayUnits.values.firstWhereOrNull(
+        (e) => e.toString() == displayUnits,
+  ) ??
+      DisplayUnits.Imperial_kts;
+}
+
+Future<DisplayUnits> savePolarDisplayUnits(DisplayUnits displayUnits) async {
+  await saveGenericString(
+    key: _DISPLAY_UNITS,
+    value: displayUnits.toString(),
+  );
+  return _convertDisplayUnitsStringToEnum(displayUnits.toString());
+}
+
+Future<bool> getDisplayExperimentalEstimatedTaskAlertFlag() async {
+  return await getGenericBool(
+    key: _EXPERIMENTAL_ESTIMATED_FLIGHT_FLAG,
+    defaultValue: true,
+  );
+}
+
+Future<void> saveDisplayExperimentalEstimatedTaskFlag(bool flag) async {
+  await saveGenericBool(
+    key: _EXPERIMENTAL_ESTIMATED_FLIGHT_FLAG,
+    value: flag,
+  );
+}
+
+Future<bool> getDisplayXCSoarValues() async {
+  return await getGenericBool(
+    key: _DISPLAY_XCSOAR_VALUES,
+    defaultValue: false,
+  );
+}
+
+Future<bool> saveDisplayXCSoarValues(bool display) async {
+  return await saveGenericBool(key: _DISPLAY_XCSOAR_VALUES, value: display);
+}
+
+Future<bool> getDoNotShowPolarHelp() async {
+  return await getGenericBool(key: _SHOW_POLAR_HELP, defaultValue: false);
+}
+
+Future<bool> saveDoNotShowPolarHelp(bool display) async {
+  return await saveGenericBool(key: _SHOW_POLAR_HELP, value: display);
+}
+
+Future<bool> getDisplayEstimatedFlightButton() async {
+  return await getGenericBool(
+    key: _SHOW_ESTIMATED_FLIGHT_BUTTON,
+    defaultValue: true,
+  );
+}
+
+Future<bool> getShowEstimatedFlightExperimentalText() async {
+  return await getGenericBool(
+    key: _SHOW_ESTIMATED_FLIGHT_EXPERIMENTAL_TEXT,
+    defaultValue: true,
+  );
+}
+
+Future<bool> saveShowEstimatedFlightExperimentalText(bool show) async {
+  return await saveGenericBool(
+    key: _SHOW_ESTIMATED_FLIGHT_EXPERIMENTAL_TEXT,
+    value: show,
+  );
+}}

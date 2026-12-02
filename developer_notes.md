@@ -7,7 +7,10 @@ Using NGROK to redirect app web request to my local Drupal server to test access
         My server https://drupal-gbsc.ddev.site:33000/  
     4. DDEV has built in ngrok integration. In terminal window run
         ddev share
-
+    5. Update SOARINGFORECAST_URL in constants.dart to point to ngrok url - 'https://prelaw-squiggly-moneybags.ngrok-free.dev/'
+    6. Run dart  run build_runner build  --delete-conflicting-outputs   to rebuild api calls
+    7. Debug
+    8. Remember to switch SOARINGFORECAST_URL back to point to soargbsc.net
 
 
 Creating new/updated SUA files
@@ -185,9 +188,9 @@ the range of supported deployment target versions is 11.0 to 16.1.99.'
 2. To generate obfuscated code:
     1. Execute build command:
        flutter build ipa --obfuscate --split-debug-info=build/app/outputs/symbols
-    2. Fails with similar error above
-    3. Execute:
+    2. If it builds successfully but gives above error, try in terminal
        open /Users/ericfoertsch/Documents/git/flutter_soaring_forecast/build/ios/archive/Runner.xcarchive
+   3. If builds ok, use Transporter (installed on Mac) to upload .xcarchive to App Store.
 
 
 Android release

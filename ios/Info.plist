@@ -51,7 +51,9 @@
         <key>LSRequiresIPhoneOS</key>
         <true/>
         <key>NSLocationWhenInUseUsageDescription</key>
-        <string>Allow device to use GPS to display pin at current location</string>
+        <string>Allow device to use GPS to display pin at current location. Used when creating a new turnpoint.</string>
+        <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+        <string>Required by Apple, but location services are used only when creating a new turnpoint. The app does not do any background tracking.</string>
         <key>NSPhotoLibraryUsageDescription</key>
         <string>Only needed to use iOS file finder. The app does not use the photo library.</string>
         <key>UIBackgroundModes</key>
