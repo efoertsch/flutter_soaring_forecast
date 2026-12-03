@@ -205,18 +205,20 @@ Reference obfuscate process at https://docs.flutter.dev/deployment/obfuscate
       adb install build/app/outputs/flutter-apk/app-armeabi-v7a-prod-release.apk 
    For Pixel
       adb install build/app/outputs/flutter-apk/app-arm64-v8a-prod-release.apk
-4. To create app bundle:
+4. To create app bundle and related symbols file for new release:
+        
    flutter build appbundle  --flavor prod --obfuscate --split-debug-info=./android/release_debug_symbols
 
-   In this case output went to: build/app/outputs/bundle/prodRelease/app-prod-release.aab
-5. Upload to Play Store test track or test app bundle using bundletool (https://github.com/google/bundletool).
-6. Upload symbols file to play store:
-   Files to upload: https://stackoverflow.com/questions/62568757/playstore-error-app-bundle-contains-native-code-and-youve-not-uploaded-debug/68778908#68778908
-   How to upload: https://docs.unity3d.com/ru/2021.1/Manual/android-symbols.html#:~:text=To%20do%20this%2C%20click%20the,zip).&text=After%20you%20upload%20the%20symbols,information%20on%20what%20went%20wrong.
-   If get upload error about the zip file having Mac symbols
-      https://stackoverflow.com/questions/76621039/flutter-the-native-debug-symbols-contain-an-invalid-directory-macosx-when-up
+        a. App bundle goes to: build/app/outputs/bundle/prodRelease/app-prod-release.aab
+        b. Symbols go to ./android/release_debug_symbols
 
-   zip -d Archive.zip "__MACOSX*" 
+5. Upload bundle to Play Store.  
+6. Upload symbols file to crashlytics :
+        SoaringForecast Android Crashlytics ID 1:390759997758:android:1e16ab864d345c83590c6f
+
+        firebase crashlytics:symbols:upload --app=1:390759997758:android:1e16ab864d345c83590c6f ./android/release_debug_symbols
+
+   
 
 
 
